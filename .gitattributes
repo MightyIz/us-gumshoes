@@ -1,0 +1,2 @@
+# Keep files byte-for-byte as they are in the game (no line-ending changes)
+* -text
