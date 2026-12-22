@@ -11,3 +11,4 @@ The Google Sheet "US Gumshoes - State Glossary" is the source for cities, places
 - Do not edit `us-data.js` or `us-map.js` by hand. The next build replaces them.
 - Anything the sheet does not hold is in `authored.mjs`: tours, some sound-it-out spellings, sentences that replace short fact labels, and treasure names that read well in a sentence. A replaced fact is used only while the sheet still has the same short label.
 - Keep the row order the same in the Cities, Stolen Treasures and Fact Details tabs. The build stops if they do not match.
+- Not used by the game yet: the State Destinations tab, and the cultural facts, landmarks and main industry columns in the States tab. Changes there update `data/sheet.json` but not the game.
