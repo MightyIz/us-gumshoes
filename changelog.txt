@@ -1,0 +1,9 @@
+US GUMSHOES - CHANGELOG
+
+2026-12-21 17:08 MST  v1.000  US Gumshoes starts as its own game in its own repo.
+ Source: the private US Gumshoes artifact (version 1797849066-f294), 37 files.
+ Compared with the live world game (v1.231, artifact version 1797848840-fc1d) by SHA-256: 36 files are identical; index.html differs only in the page title.
+ Added: README.md, changelog.txt, game-architecture-addendum_v1.064.txt, .gitattributes.
+ Game code changed: none. All cities, facts and treasures are still world content.
+ Checked: all scripts pass a syntax check; in headless Chrome the title screen, name screen and Crime Center opened with no script errors or missing files. No case was played. Not tested on a phone.
+ Found, not changed: on the title screen the "Skip beginner tips" row overlaps the lower part of the START THE CASE button in headless Chrome (390x844, 390x664, 412x915). The world game has the same code.
