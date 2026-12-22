@@ -2335,6 +2335,7 @@ function apTimeUp(){
 }
 function flyScreen(){
   const opts = apOptions();
+  if (apStranded(opts) && window.__ggBuddyOnce) setTimeout(() => { try { __ggBuddyOnce("timeup", "Uh oh, partner! We don't have enough hours left to fly anywhere. Tap 📞 Tell the Chief time is up, and we can start a fresh case!", "thinking", ["fly"]); } catch (e) {} }, 300);
   if (AP_SEL !== null && !opts.includes(AP_SEL)) AP_SEL = null;
   const order = opts.slice().sort((a, b) => CITIES[a].name.localeCompare(CITIES[b].name));
   const buttons = order.map(i =>
