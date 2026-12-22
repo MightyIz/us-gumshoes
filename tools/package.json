@@ -1,0 +1,8 @@
+{
+  "name": "us-gumshoes-tools",
+  "private": true,
+  "type": "module",
+  "description": "Turns the US Gumshoes - State Glossary sheet into the game's data files",
+  "scripts": { "build": "node build-data.mjs && node build-map.mjs" },
+  "dependencies": { "d3-geo": "^3.1.1", "topojson-client": "^3.1.0", "us-atlas": "^3.0.1", "world-atlas": "^2.0.2" }
+}

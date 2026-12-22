@@ -15,7 +15,7 @@
     3:{t:"Detective",e:"🥈",s:"Chief Pennywhistle pins a silver badge on your coat. “Three cases, three captures. You are no rookie anymore!”",c:"Buddy sniffs a note under the door: “You catch my little thieves. Let's see you catch ME. Signed, a Shadow.” Who could it be?"},
     8:{t:"Senior Detective",e:"🥇",s:"The whole Crime Center claps as you get your gold badge. Even the coffee machine beeps in respect.",c:"A map arrives with red circles around every city you've visited. Someone has been following YOUR trail. Buddy growls softly…"},
     15:{t:"Chief",e:"🎩",s:"Chief Pennywhistle hands you a hat just like his own. It is a little big, so Buddy sits on it. “Perfect fit,” says Chief Pennywhistle.",c:"Chief Pennywhistle whispers a secret: every thief you've caught works for one mysterious boss, the Velvet Shadow."},
-    30:{t:"Master Gumshoe",e:"🔎",s:"A golden magnifying glass! You are now the greatest gumshoe on Earth. Pigeons everywhere salute you.",c:"Far away, the Velvet Shadow tips a velvet hat. “Well played, Master Gumshoe. Until next time…”"}
+    30:{t:"Master Gumshoe",e:"🔎",s:"A golden magnifying glass! You are now the greatest gumshoe from coast to coast. Pigeons everywhere salute you.",c:"Far away, the Velvet Shadow tips a velvet hat. “Well played, Master Gumshoe. Until next time…”"}
   };
   /* STYLES: full-screen dark overlay (#gg-rank) with a cream card; badge spins in, card pops in */
   var css=document.createElement("style");

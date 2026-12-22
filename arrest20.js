@@ -223,6 +223,10 @@ function ggSight2(kind){
     S.warrantFor = null; S.warrants = 1;
     S.hours = Math.max(0, S.hours - 6);
     var left = (S.pool || []).filter(function(x){ return S.route.indexOf(x) < 0; });
+    /* US v1.001: prefer one city from each new state, so the trail does not go back to a state already searched */
+    var stUsed = {}; S.route.forEach(function(x){ stUsed[CITIES[x].country] = 1; });
+    var fresh = shuffle(left.slice()).filter(function(x){ var k = CITIES[x].country; if (stUsed[k]) return false; stUsed[k] = 1; return true; });
+    if (fresh.length) left = fresh;
     if (S.escapes >= 2 || S.hours <= 0 || !left.length){ S.over = {won: false}; try { ggmLose(); } catch (e) {} render(); return; }
     var n = Math.min(left.length, 1 + Math.floor(Math.random() * 3));
     shuffle(left).slice(0, n).forEach(function(x){ S.route.push(x); });

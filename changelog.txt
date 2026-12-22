@@ -1,5 +1,15 @@
 US GUMSHOES - CHANGELOG
 
+2026-12-21 19:33 MST  v1.001  The game is now about the United States.
+ Data: 218 cities, 654 places, 218 treasures and 56 states and territories from the State Glossary sheet. 23 tours. tools/ rebuilds the data when the sheet changes.
+ New: US map with boxes for Alaska, Hawaii and the territories; state flags; state postcards; US case themes, motives and Chief lines; clues about state birds, flowers, nicknames and capitals; regions instead of continents; US quizzes, badges, passport and printables; US logo. Saves are kept apart from the world game.
+ Fixed: a case could get stuck when no flight fit in the hours left (the airport now offers "Tell the Chief time is up"); the tips row covered part of START THE CASE; the zoom buttons covered the East Coast on the airport map.
+ Written by Claude, not from the sheet: tours, motives, some sound-it-out spellings and some fact sentences.
+ Removed: icons20.js to icons23.js and govt-data.json (world content).
+ Treasure pictures are emoji for now.
+ Checked in headless Chrome only: three cases played to the end (won; wrong suspect; no warrant), 138 simulated cases over all 23 tours, quiz questions for all 218 cities, and the printable sheets. No script errors. Not tested on a phone. Music was not listened to.
+ Not finished: the sheet still has rows marked Partly verified, so some facts and treasures may change.
+
 2026-12-21 17:08 MST  v1.000  US Gumshoes starts as its own game in its own repo.
  Source: the private US Gumshoes artifact (version 1797849066-f294), 37 files.
  Compared with the live world game (v1.231, artifact version 1797848840-fc1d) by SHA-256: 36 files are identical; index.html differs only in the page title.

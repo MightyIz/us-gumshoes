@@ -99,9 +99,10 @@
   }
 
   /* ---------- Crossword ---------- */
-  var CW = [["PARIS", "Capital of France"], ["ROME", "Capital of Italy"], ["CAIRO", "Capital of Egypt"], ["TOKYO", "Capital of Japan"], ["LIMA", "Capital of Peru"], ["OSLO", "Capital of Norway"], ["BERLIN", "Capital of Germany"], ["MADRID", "Capital of Spain"], ["LONDON", "Capital of England"], ["DELHI", "Capital of India"], ["NAIROBI", "Capital of Kenya"], ["ATHENS", "Capital of Greece"], ["OTTAWA", "Capital of Canada"],
-    ["PANDA", "Black and white bear that eats bamboo"], ["KOALA", "Sleepy tree hugger from Australia"], ["CAMEL", "Desert animal with humps"], ["PENGUIN", "Bird that swims but cannot fly"], ["GIRAFFE", "Tallest animal"], ["ZEBRA", "Striped animal that looks like a horse"], ["TIGER", "Big striped cat"], ["LLAMA", "Fuzzy animal of the Andes"], ["KIWI", "Flightless bird of New Zealand"], ["ELEPHANT", "Biggest land animal"],
-    ["ASIA", "Largest continent"], ["AFRICA", "Continent with the Sahara"], ["EUROPE", "Continent with France and Spain"], ["NILE", "Longest river in Africa"], ["AMAZON", "Giant South American rainforest"], ["SAHARA", "Biggest hot desert"], ["EVEREST", "Tallest mountain on Earth"], ["PACIFIC", "Biggest ocean"], ["ARCTIC", "Frozen ocean at the top of the world"], ["ISLAND", "Land surrounded by water"], ["VOLCANO", "Mountain that erupts"], ["EQUATOR", "Imaginary line around the middle of Earth"], ["GLOBE", "Round model of Earth"], ["FLAG", "Cloth that stands for a country"],
+  var CW = [["AUSTIN", "Capital of Texas"], ["DENVER", "Capital of Colorado"], ["BOSTON", "Capital of Massachusetts"], ["ATLANTA", "Capital of Georgia"], ["JUNEAU", "Capital of Alaska"], ["HONOLULU", "Capital of Hawaii"], ["PHOENIX", "Capital of Arizona"], ["ALBANY", "Capital of New York"], ["BOISE", "Capital of Idaho"], ["TOPEKA", "Capital of Kansas"], ["NASHVILLE", "Capital of Tennessee"], ["SALEM", "Capital of Oregon"], ["MADISON", "Capital of Wisconsin"], ["HELENA", "Capital of Montana"],
+    ["ALASKA", "Biggest state"], ["HAWAII", "State made of islands"], ["TEXAS", "The Lone Star State"], ["FLORIDA", "The Sunshine State"], ["DELAWARE", "The First State"], ["MAINE", "The Pine Tree State"], ["OHIO", "The Buckeye State"], ["UTAH", "The Beehive State"], ["IOWA", "The Hawkeye State"], ["NEVADA", "State where Las Vegas is"], ["GUAM", "Island where America's day begins"],
+    ["BISON", "Big shaggy animal of the plains"], ["EAGLE", "Bird on the Great Seal of the United States"], ["ALLIGATOR", "Big reptile of the Everglades"], ["PELICAN", "State bird of Louisiana"], ["CARDINAL", "Red bird that seven states picked"], ["CACTUS", "Prickly desert plant"], ["CORN", "Crop that grows all over Iowa"],
+    ["DENALI", "Tallest mountain in the United States"], ["MISSOURI", "Longest river in the United States"], ["ERIE", "A Great Lake that touches Ohio"], ["PACIFIC", "Ocean on the west coast"], ["ATLANTIC", "Ocean on the east coast"], ["ROCKIES", "Big mountains in the West"], ["ISLAND", "Land surrounded by water"], ["VOLCANO", "Mountain that erupts"], ["DESERT", "Very dry land"], ["GOVERNOR", "Leader of a state"], ["FIFTY", "How many states there are"], ["FLAG", "It has stars and stripes"],
     ["COMPASS", "Tool that shows north"], ["MAP", "Drawing of places"], ["PASSPORT", "Travel book that gets stamps"], ["AIRPORT", "Where planes take off"], ["DETECTIVE", "Someone who solves mysteries"], ["CLUE", "A hint that helps solve a case"], ["THIEF", "Person who steals"], ["WARRANT", "Permission to arrest someone"], ["BUDDY", "Your dog partner"], ["CHIEF", "Boss at the Crime Center"], ["SUSPECT", "Person who might have done it"], ["WITNESS", "Person who saw what happened"], ["NORTH", "Direction at the top of most maps"], ["SOUTH", "Opposite of north"], ["EAST", "Where the sun rises"], ["WEST", "Where the sun sets"]];
   /* buildCross: place the crossword words on a grid */
   function buildCross(r){
@@ -160,28 +161,27 @@
   }
 
   /* ---------- Compass & directions ---------- */
-  var CITY = [["Paris", 48.9, 2.3], ["Cairo", 30.0, 31.2], ["Tokyo", 35.7, 139.7], ["Lima", -12.0, -77.0], ["Sydney", -33.9, 151.2], ["Cape Town", -33.9, 18.4], ["Moscow", 55.8, 37.6], ["Rio de Janeiro", -22.9, -43.2], ["Mexico City", 19.4, -99.1], ["New Delhi", 28.6, 77.2], ["Nairobi", -1.3, 36.8], ["Oslo", 59.9, 10.7], ["Buenos Aires", -34.6, -58.4], ["Beijing", 39.9, 116.4], ["Toronto", 43.7, -79.4], ["Madrid", 40.4, -3.7], ["Bangkok", 13.8, 100.5], ["Reykjavik", 64.1, -21.9], ["Lagos", 6.5, 3.4], ["Los Angeles", 34.1, -118.2]];
   /* dirsSheet: Compass & directions page */
   function dirsSheet(){
-    return page("COMPASS & DIRECTIONS", "Use your World Map! Which way is it?").then(function(a){
+    return page("COMPASS & DIRECTIONS", "Use your US Map! Which way is it?").then(function(a){
       var x = a[1], r = R(41), cx = 1330, cy = 640, rad = 150;
       x.lineWidth = 6; x.strokeStyle = "#1f2f66"; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.stroke(); x.fillStyle = "#fff6d0"; x.fill();
       [[0, -1, "N", "#c23a3a"], [1, 0, "E", "#1f2f66"], [0, 1, "S", "#1f2f66"], [-1, 0, "W", "#1f2f66"]].forEach(function(d){ x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + d[0] * (rad - 20), cy + d[1] * (rad - 20)); x.lineWidth = 12; x.strokeStyle = d[3]; x.stroke(); txt(x, d[2], cx + d[0] * (rad + 42), cy + d[1] * (rad + 42) + 18, 52, HEAD, d[3]); });
       x.font = "34px " + BODY; x.textAlign = "left"; x.fillStyle = "#3a2f1a"; wrap(x, "North is UP on most maps. East is RIGHT, South is DOWN and West is LEFT.", 110, 520, 900, 46);
       x.font = "italic 36px " + BODY; x.fillStyle = "#c23a3a"; x.fillText("Remember: Never Eat Soggy Waffles", 110, 690); x.fillStyle = "#555"; x.font = "30px " + BODY; x.fillText("(North, East, South, West, going clockwise)", 110, 735);
-      var G = window.GG_GEO, pool = G ? G.names().map(function(n){ return [n].concat(G.coords[n]); }) : CITY;
+      var G = window.GG_GEO, pool = G.names().map(function(n){ return [n].concat(G.coords[n]); });
       var qs = [], used = {}, ans = [], nd = 0;
       for (var t = 0; t < 2000 && qs.length < 8; t++){
         var A = pick(r, pool), B = pick(r, pool); if (A === B) continue;
         var k = A[0] + B[0]; if (used[k]) continue;
         if (qs.length >= 6 && G){
           var C3 = pick(r, pool); if (C3 === A || C3 === B) continue;
-          var d1 = G.dist(A[0], B[0]), d2 = G.dist(A[0], C3[0]); if (Math.abs(d1 - d2) < 2500) continue;
+          var d1 = G.dist(A[0], B[0]), d2 = G.dist(A[0], C3[0]); if (Math.abs(d1 - d2) < 500) continue;
           used[k] = 1; qs.push(["far", A[0], B[0], C3[0], d1 > d2 ? B[0] : C3[0]]); continue; }
         var dy = A[1] - B[1], dx = A[2] - B[2], ax = Math.abs(dx) > 180 ? 360 - Math.abs(dx) : Math.abs(dx);
         var ask = r() < .5 ? "ns" : "ew";
-        if (ask === "ns" && Math.abs(dy) > 14){ used[k] = 1; qs.push(["dir", A[0], B[0], dy > 0 ? "N" : "S"]); }
-        else if (ask === "ew" && ax > 25 && Math.abs(dx) < 170){ used[k] = 1; qs.push(["dir", A[0], B[0], dx > 0 ? "E" : "W"]); }
+        if (ask === "ns" && Math.abs(dy) > 5){ used[k] = 1; qs.push(["dir", A[0], B[0], dy > 0 ? "N" : "S"]); }
+        else if (ask === "ew" && ax > 8 && Math.abs(dx) < 170){ used[k] = 1; qs.push(["dir", A[0], B[0], dx > 0 ? "E" : "W"]); }
       }
       var y = 880; txt(x, "WHICH WAY?", 110, y - 30, 56, HEAD, "#1f2f66", "left");
       qs.forEach(function(q, i){
@@ -190,7 +190,7 @@
         if (q[0] === "far"){
           x.font = "800 32px " + BODY; x.fillText((i + 1) + ". Starting in " + q[1] + ", which is FARTHER?", 130, yy + 48);
           [q[2], q[3]].forEach(function(nm, k2){ var bx = 130 + k2 * 650; x.beginPath(); x.arc(bx + 22, yy + 82, 16, 0, 7); x.fillStyle = "#fff"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#1f2f66"; x.stroke(); x.fillStyle = "#1f2f66"; x.font = "700 32px " + BODY; x.fillText(nm, bx + 52, yy + 94); });
-          ans.push((i + 1) + "=" + q[4] + " (" + G.dist(q[1], q[2]) + " km vs " + G.dist(q[1], q[3]) + " km)"); return; }
+          ans.push((i + 1) + "=" + q[4] + " (" + G.dist(q[1], q[2]) + " miles vs " + G.dist(q[1], q[3]) + " miles)"); return; }
         x.fillText((i + 1) + ".  Is " + q[1] + " ___ of " + q[2] + "?", 130, yy + 68);
         ["N", "E", "S", "W"].forEach(function(d, k2){ var bx = 1090 + k2 * 125; x.beginPath(); x.arc(bx + 40, yy + 56, 40, 0, 7); x.fillStyle = "#fff"; x.fill(); x.lineWidth = 5; x.strokeStyle = d === "N" ? "#c23a3a" : "#1f2f66"; x.stroke(); txt(x, d, bx + 40, yy + 72, 44, HEAD, d === "N" ? "#c23a3a" : "#1f2f66"); });
         ans.push((i + 1) + "=" + q[3]);
@@ -204,7 +204,7 @@
   /* ---------- Passport stamps ---------- */
   /* stampsSheet: Passport stamps page */
   function stampsSheet(){
-    return page("PASSPORT STAMPS", "Design a stamp for every country you visit!").then(function(a){
+    return page("PASSPORT STAMPS", "Design a stamp for every state you visit!").then(function(a){
       var x = a[1], shapes = ["circle", "rect", "oval", "circle", "rect", "oval"];
       for (var i = 0; i < 6; i++){
         var cx = 130 + (i % 2) * 760, cy = 470 + Math.floor(i / 2) * 520, w = 700, hh = 470;
@@ -213,15 +213,15 @@
         if (shapes[i] === "circle"){ x.beginPath(); x.arc(ccx, ccy, 140, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(ccx, ccy, 118, 0, 7); x.stroke(); }
         else if (shapes[i] === "rect"){ rr(x, ccx - 190, ccy - 120, 380, 240, 18); x.stroke(); x.lineWidth = 4; rr(x, ccx - 170, ccy - 100, 340, 200, 12); x.stroke(); }
         else { x.beginPath(); x.ellipse(ccx, ccy, 200, 120, 0, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.ellipse(ccx, ccy, 176, 98, 0, 0, 7); x.stroke(); }
-        blank(x, "Country:", cx + 20, cy + 380, w - 40); blank(x, "Date:", cx + 20, cy + 440, w - 40);
+        blank(x, "State:", cx + 20, cy + 380, w - 40); blank(x, "Date:", cx + 20, cy + 440, w - 40);
       }
-      txt(x, "Draw a landmark, an animal or the flag from each country inside the stamp.", W / 2, 2085, 34, "italic " + BODY, "#555");
+      txt(x, "Draw a landmark, an animal or the flag from each state inside the stamp.", W / 2, 2085, 34, "italic " + BODY, "#555");
       return a[0];
     });
   }
 
   /* ---------- Mini-missions ---------- */
-  var MISS = ["Find a country that starts with the letter B on the world map.", "Find the longest river you can see on the map.", "Find 3 countries that touch an ocean.", "Draw the flag of a country you visited today.", "Count the countries on one continent. How many?", "Find a country that has NO coast (landlocked).", "Name an animal that lives where the thief is going.", "Find two cities that are far apart. Which way is it from one to the other?", "Find the equator. Which continents does it cross?", "Find an island country. Write its name.", "Say hello in a language from your case.", "Name 3 countries that share a border with each other.", "Find a desert on the map. Which country is it in?", "Find the biggest country you can. How do you know?"];
+  var MISS = ["Find a state that starts with the letter M on the US map. There are eight!", "Find the Mississippi River on the map. Name two states it touches.", "Find 3 states that touch an ocean.", "Draw the flag of a state you visited today.", "Count the states that touch your home state. How many?", "Find a state that has NO coast (landlocked).", "Name an animal that lives where the thief is going.", "Find two cities that are far apart. Which way is it from one to the other?", "Find the Great Lakes. Can you name one?", "Find an island territory. Write its name.", "What is the capital of a state from your case?", "Name 3 states that share a border with each other.", "Find the state bird of a state from your case.", "Find the biggest state you can. How do you know?"];
   /* missionsSheet: Mini-missions page */
   function missionsSheet(){
     return page("MINI-MISSIONS", "Finish a mission, earn a star!").then(function(a){
@@ -281,7 +281,7 @@
         x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fillStyle = ["#eaf0ff", "#fdeceb", "#e8f6e8", "#fff6d0"][i % 4]; x.fill(); x.lineWidth = 14; x.strokeStyle = ["#1f2f66", "#c23a3a", "#1c7a45", "#d9a21b"][i % 4]; x.stroke();
         x.beginPath(); x.arc(cx, cy, rad - 30, 0, 7); x.lineWidth = 4; x.stroke();
         x.font = "170px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; x.textAlign = "center"; x.fillStyle = "#000"; x.fillText(r[0], cx, cy + 10);
-        fit(x, r[1], 460, 66, HEAD); x.fillStyle = "#1f2f66"; x.fillText(r[1], cx, cy + 120); txt(x, "GLOBAL GUMSHOES", cx, cy - 175, 30, HEAD, "#c23a3a"); txt(x, "Name: ________________", cx, cy + 195, 30, BODY, "#555");
+        fit(x, r[1], 460, 66, HEAD); x.fillStyle = "#1f2f66"; x.fillText(r[1], cx, cy + 120); txt(x, "US GUMSHOES", cx, cy - 175, 30, HEAD, "#c23a3a"); txt(x, "Name: ________________", cx, cy + 195, 30, BODY, "#555");
       });
       return a[0];
     });
