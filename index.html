@@ -3216,7 +3216,8 @@ function payload(){loadCareer();mergeStamps(S&&S.stamps);storeCareer();
 async function saveNow(){var p=payload(),txt=JSON.stringify(p);
   ls(LOCALSAVE,txt);
   var d=new Date(),z=function(n){return(n<10?"0":"")+n};
-  var title="Gumshoe Save - "+career.name+" - "+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+".json";
+  /* the world game looks for "Gumshoe Save" in the same folder, so this game uses its own words */
+  var title="US Detective Save - "+career.name+" - "+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+".json";
   try{var h=await drv();
     var r=await h.create_file({title:title,parentId:FOLDER,textContent:txt,contentMimeType:"application/json",disableConversionToGoogleType:true});
     var id=pid(r),ids=[];try{ids=JSON.parse(ls(IDS)||"[]")}catch(e){}
@@ -3226,9 +3227,9 @@ async function saveNow(){var p=payload(),txt=JSON.stringify(p);
 function parseSave(p){var s=p;
   if(s&&typeof s==="object"&&!s.career){s=s.content||s.text||s.body||JSON.stringify(s)}
   if(typeof s==="string"){var a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<0)return null;try{s=JSON.parse(s.slice(a,b+1))}catch(e){return null}}
-  return s&&s.career?s:null}
+  return s&&s.career&&s.game==="US Gumshoes"?s:null}
 async function listSaves(){var h=await drv();
-  var r=await h.search_files({query:"parentId = '"+FOLDER+"' and title contains 'Gumshoe Save' and trashed = false",orderBy:"modifiedTime desc",pageSize:8,excludeContentSnippets:true});
+  var r=await h.search_files({query:"parentId = '"+FOLDER+"' and title contains 'US Detective Save' and trashed = false",orderBy:"modifiedTime desc",pageSize:8,excludeContentSnippets:true});
   if(typeof r==="string"){try{r=JSON.parse(r)}catch(e){}}
   var a=Array.isArray(r)?r:(r&&(r.files||r.results||r.items))||[];return a}
 function b64txt(s){try{var b=atob(s.replace(/-/g,"+").replace(/_/g,"/").replace(/\s/g,""));var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder("utf-8").decode(u)}catch(e){return null}}
@@ -3237,7 +3238,7 @@ function findSave(x,dep){if(dep>7||x==null)return null;
     if(t.charAt(0)==="{"||t.charAt(0)==="["){try{var r=findSave(JSON.parse(t),dep+1);if(r)return r}catch(e){}}
     if(t.length>40&&/^[A-Za-z0-9+\/_\-=\s]+$/.test(t)){var d=b64txt(t);if(d){try{var r2=findSave(JSON.parse(d),dep+1);if(r2)return r2}catch(e){}}}
     return null}
-  if(typeof x==="object"){if(x.career&&typeof x.career==="object")return x;for(var k in x){var r3=findSave(x[k],dep+1);if(r3)return r3}}
+  if(typeof x==="object"){if(x.career&&typeof x.career==="object")return x.game==="US Gumshoes"?x:null;for(var k in x){var r3=findSave(x[k],dep+1);if(r3)return r3}}
   return null}
 /* v1.230: read the exact file bytes (download), not Drive's text view, which escapes characters, garbles emoji and cuts the file short */
 async function loadFile(id){var h=await drv();window.__ggShape="";
@@ -3281,7 +3282,7 @@ function menu(){loadCareer();var n=career.solved,nx=nextRank(n);
 async function loadMenu(){show('<h2>📂 Load saved game</h2><div id="gg-st">Looking in Google Drive...</div><button id="gb" class="gg-x">Back</button>',function(){document.getElementById("gb").onclick=menu});
   try{var a=await listSaves();
     if(!a.length){setSt("No saves found in Drive (game saves).");offerLocal();return}
-    setSt("Pick a save:");var html="";a.forEach(function(f,i){html+='<button data-i="'+i+'">'+esc2((f.title||f.name||"save").replace(/^Gumshoe Save - /,"").replace(/\.json$/,""))+'</button>'});
+    setSt("Pick a save:");var html="";a.forEach(function(f,i){html+='<button data-i="'+i+'">'+esc2((f.title||f.name||"save").replace(/^US Detective Save - /,"").replace(/\.json$/,""))+'</button>'});
     box.insertAdjacentHTML("beforeend",html);
     box.querySelectorAll("button[data-i]").forEach(function(b){b.onclick=async function(){setSt("Loading...");
       try{var d=await loadFile(a[b.getAttribute("data-i")].id);if(!d){setSt("That file could not be read."+(window.__ggShape?" ["+window.__ggShape+"]":""));offerLocal();return}hide();applySave(d)}catch(e){setSt(msg(e));offerLocal()}}})}

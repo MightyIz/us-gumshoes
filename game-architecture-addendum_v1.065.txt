@@ -27,6 +27,7 @@ RULES THAT KEEP CASES FAIR
 
 SAVES
 - Every saved key that starts with "gg" is stored as "us-gg...", so this game and the world game never mix their saves.
+- Drive saves go to the same folder as the world game but are named "US Detective Save", and a save from the other game is refused.
 
 REMOVED
 - icons20.js to icons23.js and govt-data.json (world content only). They are still in the GitHub history.
