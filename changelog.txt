@@ -1,5 +1,13 @@
 US GUMSHOES - CHANGELOG
 
+2026-12-22 08:33 MST  v1.002  Bonus stops outside the cities.
+ New: 148 bonus stops (parks, landmarks and other places outside the game cities) from the State Destinations tab. Each city screen lists the ones in its state. A helicopter trip takes 1 hour and earns 10 points, once per case. Bonus stops give no clues, and a trip can never use the last hour.
+ New: a drawn picture for each kind of place, a list of found stops in the Field Notebook, a line in the end-of-case points, a help entry, a first-time tip from Buddy and a hint.
+ Left out: 17 rows of the tab that repeat a game city location or sit inside a game city. Rhode Island and Washington DC have no bonus stops as a result.
+ Fixed: opening the airport in the last city of a case caused a script error (since v1.001).
+ Pictures show the kind of place, not an exact likeness. Several places can share one.
+ Checked in headless Chrome only: all 148 stops open; hours, points, repeat visits and the low-hours limit; notebook, tip and end-of-case line; phone and desktop sizes; three cases played to the end (won; wrong suspect; no warrant); 138 simulated cases; the airport in the last city on all 23 tours. No script errors after the fix. Not tested on a phone. Saving found stops to Drive was not tested.
+
 2026-12-21 19:33 MST  v1.001  The game is now about the United States.
  Data: 218 cities, 654 places, 218 treasures and 56 states and territories from the State Glossary sheet. 23 tours. tools/ rebuilds the data when the sheet changes.
  New: US map with boxes for Alaska, Hawaii and the territories; state flags; state postcards; US case themes, motives and Chief lines; clues about state birds, flowers, nicknames and capitals; regions instead of continents; US quizzes, badges, passport and printables; US logo. Saves on the device and in Drive are kept apart from the world game (Drive saves are named "US Detective Save").

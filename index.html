@@ -2079,6 +2079,7 @@ function cityScreen(){
       <p>Tap the magnifier at the top to visit places in ${c.name} and talk to witnesses (2 hours each).</p>
       <p class="muted">Places visited: ${visitedCount()} of 3</p>
     </div>
+    ${window.ggStops ? ggStops.card(S.city) : ""}
     ${window.ggFlyCard ? ggFlyCard(S.city) : ""}
     <div class="row3">
       <button class="btn alt" onclick="go('fly')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13l20-8-8 16-2-7z"/></svg><span>Fly</span></button>
@@ -2313,7 +2314,7 @@ function apOptions(){
   // one city per state where possible, so a flag or state-bird clue always points to one answer
   const list = must.slice(), used = new Set(must.concat(S.city).map(i => CITIES[i].country));
   // several states share a bird or a flower (seven picked the cardinal), so leave out states that would also fit the clue
-  const inf = i => (window.__ggInfo && __ggInfo(CITIES[i].country)) || {}, goal = inf(must[0]);
+  const inf = i => (window.__ggInfo && __ggInfo(CITIES[i].country)) || {}, goal = must.length ? inf(must[0]) : {}; // no goal in the last city
   const twin = i => { const x = inf(i); return !!((goal.bird && x.bird === goal.bird) || (goal.flower && x.flower === goal.flower)); };
   rest.forEach(i => { if (list.length < 4 && !used.has(CITIES[i].country) && !twin(i)){ used.add(CITIES[i].country); list.push(i); } });
   rest.forEach(i => { if (list.length < 4 && !used.has(CITIES[i].country)){ used.add(CITIES[i].country); list.push(i); } });
@@ -3176,7 +3177,7 @@ render();
 /* v1.105: pronunciations everywhere + career saves to Google Drive */
 (function(){
 "use strict";
-var BUILD="1.001", FOLDER="1F7u5q-s1LZ4OlVAXki6pRb-j-q3fprq4", SRV="Google Drive";
+var BUILD="1.002", FOLDER="1F7u5q-s1LZ4OlVAXki6pRb-j-q3fprq4", SRV="Google Drive";
 var CK="gg-career", LOCALSAVE="gg-save-local", IDS="gg-save-ids";
 var RANKS=[[0,"Rookie"],[3,"Detective"],[8,"Senior Detective"],[15,"Chief"],[30,"Master Gumshoe"]];
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
@@ -3337,7 +3338,7 @@ scan();
 /* v1.106: Download game file button (inside the Save menu) */
 (function(){
   try {
-    var NAME = "us-gumshoes_v1.001.html";
+    var NAME = "us-gumshoes_v1.002.html";
     function stripInjected(doc){
       ["gg-ov","gg-sv","gg-fly","gg-walk"].forEach(function(id){ var e = doc.getElementById(id); if (e) e.remove(); });
       return doc;
@@ -4046,6 +4047,7 @@ scan();
       var cs = (S.stamps && S.stamps.length) || 0;
       if (cs) rows.push(["States and territories visited: " + cs, cs * 5]);
       var fln = window.ggSimCount ? ggSimCount() : 0; if (fln) rows.push(["Sim flights: " + fln, fln * 5]);
+      var bs = window.ggStops ? ggStops.count() : 0; if (bs) rows.push(["Bonus stops: " + bs, bs * ggStops.POINTS]);
       if (won){
         rows.push(["Case solved!", 100]);
         if (S.warrantFor != null) rows.push(["Right warrant from the crime computer", 25]);
@@ -4081,7 +4083,7 @@ scan();
       BADGES.forEach(function(b){ var got = t >= b[0]; h += '<div style="opacity:' + (got ? 1 : .45) + '">' + (got ? b[2] : "🔒") + " <b>" + E(b[1]) + "</b> · " + b[0] + " points</div>"; });
       h += '<h3 style="margin:10px 0 4px">Buddy extras</h3>';
       EXTRAS.forEach(function(x){ var got = t >= x[0]; h += '<div style="margin:4px 0;opacity:' + (got ? 1 : .45) + '">' + (got ? "🐶" : "🔒") + " <b>" + E(x[1]) + "</b> · " + x[0] + " points<br><span style=\"font-size:14px\">" + E(x[2]) + "</span></div>"; });
-      h += '<h3 style="margin:10px 0 4px">How to earn points</h3><div style="font-size:14px">Right city on each leg: 10 each. Each state or territory visited: 5. Solving the case: 100. Earning the right warrant: 25. Each hour left: 2. Bonus quiz: 10 per right answer, +20 for a perfect score.</div>';
+      h += '<h3 style="margin:10px 0 4px">How to earn points</h3><div style="font-size:14px">Right city on each leg: 10 each. Each state or territory visited: 5. Each bonus stop: 10. Solving the case: 100. Earning the right warrant: 25. Each hour left: 2. Bonus quiz: 10 per right answer, +20 for a perfect score.</div>';
       h += '<button type="button" class="btn" id="gp-close" style="margin-top:10px;width:100%">Close</button></div>';
       var o = $("gp-ov"); if (!o){ o = document.createElement("div"); o.id = "gp-ov"; document.body.appendChild(o); }
       o.style.cssText = "position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px";
@@ -4827,6 +4829,7 @@ function giveHint(){
   if (!Object.keys(S.clues||{}).length) m = "Let's start by searching a place. Tap 🔍 Places and talk to a witness. They always know something!";
   else if (sus.length && !dest.length) m = "Good, we know about the thief: " + sus.slice(-2).join(" ") + " Now we need a clue about where they went next.";
   else if (dest.length && !sus.length) m = "We have clues about where they went. Re-read your 📝 notes. Look for state birds, flowers, nicknames and landmarks, then check the 🗺️ map.";
+  else if (window.ggStops && !ggStops.count() && S.hours > 40 && ggStops.seen(CITIES[S.city].country).length) m = "You have plenty of time, partner! Scroll down to 🚁 Bonus stops and take a quick trip. It takes 1 hour and earns 10 points.";
   else m = "Check the notes. Suspect clues so far: " + sus.slice(-2).join(" ") + " Last travel clue: " + dest.slice(-1).join(" ");
   ggBuddy(m, "thinking");
 }
@@ -5325,6 +5328,7 @@ document.head.appendChild(s2);
 <script src="call20.js"></script>
 <script src="sniff20.js"></script>
 <script src="car20.js"></script>
+<script src="stops20.js"></script>
 <script src="learn20.js"></script>
 <script src="ui20.js"></script>
 <script src="police20.js"></script>

@@ -30,7 +30,7 @@ function quizPts(){ if (!S || S._bonus0 == null) return 0; return Math.max(0, (c
 /* caseScore: the points shown in the top bar chip for the current case */
 function caseScore(){
   if (!S) return 0;
-  let n = Math.max(0, S.step || 0) * 10 + ((S.stamps && S.stamps.length) || 0) * 5;
+  let n = Math.max(0, S.step || 0) * 10 + ((S.stamps && S.stamps.length) || 0) * 5 + (window.ggStops ? ggStops.count() * ggStops.POINTS : 0);
   if (S.over && S.over.won){ n += 100; if (S.warrantFor != null) n += 25; n += Math.max(0, S.hours || 0) * 2; }
   return n + quizPts();
 }

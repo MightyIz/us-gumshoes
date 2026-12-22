@@ -142,7 +142,7 @@ function recordVisit(){
 }
 
 /* ---------- landing quizzes ---------- */
-const OVERLAYS = "#gg-pass,#gg-sight,#gg-fly,#gg-arrest,#gg-call,#gg-walk,#gg-bd,#gg-title,#gg-brief,#gg-tq,#gg-wz,#gg-nb,#gp-ov,#gg-lens,#gm.open";
+const OVERLAYS = "#gg-pass,#gg-sight,#gg-fly,#gg-arrest,#gg-call,#gg-walk,#gg-bd,#gg-title,#gg-brief,#gg-tq,#gg-wz,#gg-nb,#gg-stop,#gp-ov,#gg-lens,#gm.open";
 const bimg = m => (window.BUDDY && (BUDDY[m] || BUDDY.happy)) || "";
 const pickN = (arr, n, seed) => { const a = arr.slice(), out = []; let s = seed; while (a.length && out.length < n){ s = hs(s + "x"); out.push(a.splice(s % a.length, 1)[0]); } return out; };
 /* earnPoints: add n bonus points to the career */
@@ -292,7 +292,8 @@ function openNotebook(){
           `<div>🐦 Bird: <b>${E(f.st.bird)}</b></div><div>🌸 Flower: <b>${E(f.st.flower)}</b></div>` +
           `<div>📜 Joined: <b>${E(f.st.joined)}</b></div>` +
           (f.hello ? `<div>👋 Hello: <b>${E(helloLine(f.hello))}</b></div>` : "") +
-          (f.c.facts && f.c.facts[0] ? `<div style="margin-top:4px">💡 ${E(f.c.facts[0])}</div>` : "") + `</div>`;
+          (f.c.facts && f.c.facts[0] ? `<div style="margin-top:4px">💡 ${E(f.c.facts[0])}</div>` : "") +
+          (window.ggStops && ggStops.seen(sel).length ? `<div style="margin-top:6px">🚁 Bonus stops:</div>` + ggStops.seen(sel).map(p => `<div style="font-size:15px;margin:3px 0 0 8px">${p.got ? `✅ <b>${E(p.name)}</b>. ${E(p.desc)}` : "❔ Not found yet"}</div>`).join("") : "") + `</div>`;
       }
     }
     h += `<button type="button" class="btn" id="lrn-close" style="margin-top:10px;width:100%">Close</button></div>`;

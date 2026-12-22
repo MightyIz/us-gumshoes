@@ -82,6 +82,7 @@
   var ROWS = [
     ["🔍", "Places", "Choose where to search in this city. Every visit costs 2 hours."],
     ["🗺️", "US map", "See every city, the thief's trail and compass clues."],
+    ["🚁", "Bonus stops", "On the city screen. Fly to a park or landmark for 1 hour and earn 10 points. These places never have clues."],
     ["🛂", "Passport", "Your stamps, Field Notebook and region badges."],
     ["🕵️", "Crime computer", "Enter clues and it crosses off suspects. Ask for a warrant here."],
     ["📝", "Clue notes", "Every clue you have found, ready to read again."],
