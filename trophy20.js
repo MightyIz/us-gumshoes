@@ -1,13 +1,13 @@
 /* ============================================================
  * @file     trophy20.js
  * @added    v1.190 (live file, with v1.209 packets)  (comments added 2026-12-21, no code changes)
- * @purpose  Trophy Room (all rewards in one place) plus the printing engine: rank certificate, passport booklet, world map, notes and lineup sheets, team/packet planner, canvas helpers and PDF output. Exposes the helper object H that packets20.js and print21.js build on.
+ * @purpose  Trophy Room (all rewards in one place) plus the printing engine: rank certificate, passport booklet, US map, notes and lineup sheets, team/packet planner, canvas helpers and PDF output. Exposes the helper object H that packets20.js and print21.js build on.
  * @depends  globals: S, UI, CITIES, TREASURES, localStorage 'gg-career' 'gg-learn' 'gg-preset'; window.ggFlagURL, logo()
  * @hooks    none
  * @exposes  window.ggTrophy = {addPage, addPrintable, H, ...} (see the end of the file)
  * @gotcha   packets20.js and print21.js return immediately if window.ggTrophy.addPage / addPrintable / H is missing, so this file must load before them.
  * @gotcha   Sheets are 2D canvases; PDFs are built by makePdf / dlPdf. Large worksheets are heavy on memory on phones.
- * @gotcha   RANKS, BADGES and TIERS are defined near the top and shared via H.
+ * @gotcha   RANKS and BADGES are defined near the top and shared via H.
  * ============================================================ */
 /* trophy20.js (v1.190): Trophy Room (all rewards in one place) + printable rank certificate and passport booklet */
 (function(){
@@ -15,8 +15,7 @@
   var RANKS = [[0, "Rookie", "🔰"], [3, "Detective", "🥈"], [8, "Senior Detective", "🥇"], [15, "Chief", "🎩"], [30, "Master Gumshoe", "🔎"]];
   var BADGES = [[0, "Rookie Sniffer", "🐾"], [150, "Bronze Badge", "🥉"], [400, "Silver Badge", "🥈"], [800, "Gold Badge", "🥇"], [1500, "Platinum Badge", "💎"], [3000, "Legend of the Yard", "🏆"]];
   var EXTRAS = [[150, "Sunglasses Buddy"], [400, "Detective Coat Buddy"]];
-  var TIERS = [[3, "Explorer", "🧭"], [6, "Expert", "⭐"], [12, "Master", "🏆"]];
-  var CONTS = [["Africa", "🌍"], ["Asia", "🌏"], ["Europe", "🌍"], ["North America", "🌎"], ["South America", "🌎"], ["Oceania", "🌏"]];
+  var CONTS = US.regions.map(function(r){ return [r.name, r.icon]; }); // badge levels: regionTiers() in index.html
   var INK = ["#1f4fb5", "#b32727", "#1c7a45", "#6a2fa8", "#b06a10"];
   var MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   /* E: HTML-escape; $: querySelector; J: read JSON from localStorage (never throws) */
@@ -38,14 +37,14 @@
     try { if (S && S.stamps) S.stamps.forEach(function(s){ if (!have[s.country]){ have[s.country] = 1; all.push(s); } }); } catch (e) {}
     return all;
   }
-  /* visited: list of visited countries; contCount: how many per continent */
+  /* visited: list of visited states and territories; contCount: how many per region */
   function visited(){ return Object.keys(J("gg-learn").visited || {}); }
   function contCount(){
     var o = {}; CONTS.forEach(function(c){ o[c[0]] = 0; });
-    visited().forEach(function(k){ try { var c = continentOf(k); if (c && o[c] != null) o[c]++; } catch (e) {} });
+    visited().forEach(function(k){ try { var c = regionOf(k); if (c && o[c] != null) o[c]++; } catch (e) {} });
     return o;
   }
-  function tierOf(n){ var t = -1; TIERS.forEach(function(x, i){ if (n >= x[0]) t = i; }); return t; }
+  function tierOf(n, region){ var t = -1; regionTiers(region).forEach(function(x, i){ if (n >= x[0]) t = i; }); return t; }
   function today(){ var d = new Date(); return String(d.getDate()).padStart(2, "0") + " " + MON[d.getMonth()] + " " + d.getFullYear(); }
 
   /* ---------- record what was won in each case (for the Cases tab) ---------- */
@@ -57,7 +56,7 @@
       S._trLoot = 1;
       var h = c.history[c.history.length - 1];
       if (h.loot) return;
-      h.loot = loot().name; h.thief = thiefName(); h.where = CITIES[S.city].name + ", " + CITIES[S.city].country; h.score = (typeof S._pts === "object" && S._pts) ? S._pts.sum : undefined;
+      h.loot = loot().name; h.thief = thiefName(); h.where = cityLine(CITIES[S.city]); h.score = (typeof S._pts === "object" && S._pts) ? S._pts.sum : undefined;
       localStorage.setItem("gg-career", JSON.stringify(c));
     } catch (e) {}
   }
@@ -100,24 +99,24 @@
       var bf = 0; BADGES.forEach(function(x){ if (tot >= x[0]) bf = x[0]; }); var pb = nb ? Math.round((tot - bf) / (nb[0] - bf) * 100) : 100;
       h += '<div style="font-size:19px"><b>' + r[2] + " " + E(r[1]) + " " + E(detName()) + '</b></div>' +
         '<div class="tr-bar"><i style="width:' + pr + '%"></i></div><div style="font-size:14px">' + (nx ? (nx[0] - n) + " more solved case" + (nx[0] - n > 1 ? "s" : "") + " to " + nx[2] + " " + E(nx[1]) : "Top rank reached!") + '</div>' +
-        '<div class="tr-grid"><div class="tr-stat"><b>' + n + '</b>cases solved</div><div class="tr-stat"><b>⭐ ' + tot + '</b>points</div><div class="tr-stat"><b>' + st.length + '</b>passport stamps</div><div class="tr-stat"><b>' + visited().length + '</b>countries learned</div></div>' +
+        '<div class="tr-grid"><div class="tr-stat"><b>' + n + '</b>cases solved</div><div class="tr-stat"><b>⭐ ' + tot + '</b>points</div><div class="tr-stat"><b>' + st.length + '</b>passport stamps</div><div class="tr-stat"><b>' + visited().length + '</b>states &amp; territories</div></div>' +
         (window.ggSimLine ? window.ggSimLine() : '') +
         '<div><b>' + b[2] + " " + E(b[1]) + '</b></div><div class="tr-bar"><i style="width:' + pb + '%"></i></div><div style="font-size:14px">' + (nb ? (nb[0] - tot) + " more points to " + nb[2] + " " + E(nb[1]) : "Top badge earned!") + '</div>' +
-        '<div style="font-size:14px;margin-top:8px"><b>How to earn points:</b> right city on each leg 10, each country visited 5, solving the case 100, the right warrant 25, each hour left 2, bonus quizzes 10 per right answer (+20 for a perfect score).</div>' +
+        '<div style="font-size:14px;margin-top:8px"><b>How to earn points:</b> right city on each leg 10, each state or territory visited 5, solving the case 100, the right warrant 25, each hour left 2, bonus quizzes 10 per right answer (+20 for a perfect score).</div>' +
         '<button class="btn" type="button" data-t="print">🖨️ Print my certificate or passport</button>';
     } else if (tab === "pass"){
       h += '<div>' + st.length + ' stamp' + (st.length === 1 ? "" : "s") + ' collected</div>';
-      if (!st.length) h += '<p>No stamps yet. Land in a new country to earn your first one!</p>';
-      h += '<div class="tr-st" style="margin-top:8px">' + st.slice().reverse().map(function(s){ var seed = s.seed || 0; return '<div class="tr-stamp gg-w" style="--c:' + INK[seed % 5] + ';--r:' + (((seed >> 5) % 9) - 4) + 'deg"><span>' + E(s.flag || "🌍") + '</span>' + E(s.country) + '<br><small>' + E(s.city || "") + (s.date ? " · " + E(s.date) : "") + '</small></div>'; }).join("") + '</div>';
+      if (!st.length) h += '<p>No stamps yet. Land in a new state to earn your first one!</p>';
+      h += '<div class="tr-st" style="margin-top:8px">' + st.slice().reverse().map(function(s){ var seed = s.seed || 0; return '<div class="tr-stamp gg-w" style="--c:' + INK[seed % 5] + ';--r:' + (((seed >> 5) % 9) - 4) + 'deg"><span>' + E(s.flag || "🗽") + '</span>' + E(s.country) + '<br><small>' + E(s.city || "") + (s.date ? " · " + E(s.date) : "") + '</small></div>'; }).join("") + '</div>';
     } else if (tab === "badge"){
       h += '<h3 style="margin-top:0">Point badges</h3>';
       BADGES.forEach(function(x){ var got = tot >= x[0]; h += '<div class="tr-row ' + (got ? "" : "tr-lock") + '"><span style="font-size:24px">' + (got ? x[2] : "🔒") + '</span><span><b>' + E(x[1]) + '</b> · ' + x[0] + ' points</span></div>'; });
       h += '<h3>Buddy extras</h3>';
       EXTRAS.forEach(function(x){ var got = tot >= x[0]; h += '<div class="tr-row ' + (got ? "" : "tr-lock") + '"><span style="font-size:24px">' + (got ? "🐶" : "🔒") + '</span><span><b>' + E(x[1]) + '</b> · ' + x[0] + ' points</span></div>'; });
-      h += '<h3>Continent explorer badges</h3><div style="font-size:14px">Visit 3 countries in a continent for Explorer, 6 for Expert, 12 for Master.</div>';
+      h += '<h3>Region explorer badges</h3><div style="font-size:14px">Visit 3 places in a region for Explorer, 5 for Expert, 9 for Master. (Territories: 1, 3 and 5.)</div>';
       var cc = contCount();
-      CONTS.forEach(function(x){ var k = cc[x[0]], t = tierOf(k), nt = TIERS[t + 1];
-        h += '<div class="tr-row ' + (t < 0 ? "tr-lock" : "") + '"><span style="font-size:24px">' + x[1] + '</span><span><b>' + E(x[0]) + '</b> · ' + k + ' countr' + (k === 1 ? "y" : "ies") + '<br><small>' + (t >= 0 ? TIERS[t][2] + " " + TIERS[t][1] : "No badge yet") + (nt ? " · " + (nt[0] - k) + " more for " + nt[1] : " · top badge!") + '</small></span></div>'; });
+      CONTS.forEach(function(x){ var k = cc[x[0]], TIERS = regionTiers(x[0]), t = tierOf(k, x[0]), nt = TIERS[t + 1];
+        h += '<div class="tr-row ' + (t < 0 ? "tr-lock" : "") + '"><span style="font-size:24px">' + x[1] + '</span><span><b>' + E(x[0]) + '</b> · ' + k + ' visited<br><small>' + (t >= 0 ? TIERS[t][2] + " " + TIERS[t][1] : "No badge yet") + (nt ? " · " + (nt[0] - k) + " more for " + nt[1] : " · top badge!") + '</small></span></div>'; });
     } else if (tab === "wall"){
       h += window.ggCS ? ggCS.wallHTML() : "";
     } else if (tab === "cases"){
@@ -135,8 +134,8 @@
         '<button class="btn" type="button" data-a="cert-print">🖨️ Print certificate</button><button class="btn alt" type="button" data-a="cert-save">🖼️ Save as picture</button>' +
         '<h3>🛂 Passport booklet</h3><div style="font-size:14px">A cover, an ID page and ' + Math.max(1, Math.ceil(st.length / 6)) + ' stamp page' + (st.length > 6 ? "s" : "") + ' with all ' + st.length + ' of your stamps. Empty spots are for new ones!</div><img class="tr-prev" id="tr-pp" alt="Passport cover preview" hidden>' +
         '<button class="btn" type="button" data-a="pass-print">🖨️ Print passport</button><button class="btn alt" type="button" data-a="pass-save">🖼️ Save as pictures</button>';
-      if (pcat === "tools") h += '<h3>🗺️ World map</h3><div style="font-size:14px">A clean black-and-white world map to follow the thief. Red dots show every city a thief can run to. Draw the route, and fill in the trail log.</div>' +
-        '<button class="btn" type="button" data-a="map-print">🖨️ Print world map</button><button class="btn alt" type="button" data-a="map-save">🖼️ Save as picture</button>' +
+      if (pcat === "tools") h += '<h3>🗺️ US map</h3><div style="font-size:14px">A clean black-and-white US map to follow the thief. Red dots show every city a thief can run to. Draw the route, and fill in the trail log.</div>' +
+        '<button class="btn" type="button" data-a="map-print">🖨️ Print US map</button><button class="btn alt" type="button" data-a="map-save">🖼️ Save as picture</button>' +
         '<h3>📝 Detective notes sheet</h3><div style="font-size:14px">Write down destination clues and suspect clues by hand, just like a real detective.</div>' +
         '<button class="btn" type="button" data-a="notes-print">🖨️ Print notes sheet</button><button class="btn alt" type="button" data-a="notes-save">🖼️ Save as picture</button>';
       PRINTS.filter(function(d){ return d.cat === pcat; }).forEach(function(d){
@@ -209,8 +208,8 @@
     return Promise.all([img(window.GG_CHIEF_FULL), img(window.BUDDY && (BUDDY.happy || BUDDY.excited)), logoImg("stamp")]).then(function(im){
       var cv = mk(), x = cv.getContext("2d"); paper(x); frame(x, "#1f2f66", "#d9a21b");
       x.textBaseline = "alphabetic";
-      x.fillStyle = "#1f2f66"; fit(x, "GLOBAL GUMSHOES", 1300, 190, HEAD); x.textAlign = "center"; x.fillText("GLOBAL GUMSHOES", W / 2 + 6, 366);
-      ctr(x, "GLOBAL GUMSHOES", 360, 1300, 190, HEAD, "#d23a3a");
+      x.fillStyle = "#1f2f66"; fit(x, "US GUMSHOES", 1300, 190, HEAD); x.textAlign = "center"; x.fillText("US GUMSHOES", W / 2 + 6, 366);
+      ctr(x, "US GUMSHOES", 360, 1300, 190, HEAD, "#d23a3a");
       ctr(x, "CERTIFICATE OF ACHIEVEMENT", 480, 1250, 84, HEAD, "#1f2f66");
       x.fillStyle = "#d9a21b"; x.fillRect(450, 520, 800, 8);
       ctr(x, "This certifies that", 650, 1200, 58, BODY, "#3a2f1a", "italic");
@@ -219,9 +218,9 @@
       ctr(x, "has earned the rank of", 990, 1200, 58, BODY, "#3a2f1a", "italic");
       ctr(x, r[1].toUpperCase(), 1160, 1400, 200, HEAD, "#d23a3a");
       var ri = RANKS.indexOf(r) + 1; for (var i = 0; i < 5; i++) star(x, W / 2 + (i - 2) * 110, 1250, 44, 19, i < ri ? "#e6aa14" : "#e2d7b4");
-      var line1 = n ? "for solving " + n + " case" + (n === 1 ? "" : "s") + " around the world," : "for joining the Global Gumshoes detective team,";
+      var line1 = n ? "for solving " + n + " case" + (n === 1 ? "" : "s") + " across the United States," : "for joining the US Gumshoes detective team,";
       ctr(x, line1, 1400, 1300, 56, BODY, "#3a2f1a");
-      ctr(x, "visiting " + stamps().length + " countr" + (stamps().length === 1 ? "y" : "ies") + " and earning " + pts(c) + " points.", 1480, 1300, 56, BODY, "#3a2f1a");
+      ctr(x, "visiting " + stamps().length + " state" + (stamps().length === 1 ? "" : "s") + " and earning " + pts(c) + " points.", 1480, 1300, 56, BODY, "#3a2f1a");
       if (im[0]) x.drawImage(im[0], 170, 1560, 357, 500);
       if (im[1]){ var bh = 370, bw = bh * im[1].width / im[1].height; x.imageSmoothingEnabled = false; x.drawImage(im[1], W - 170 - bw, 1690, bw, bh); x.imageSmoothingEnabled = true; }
       if (im[2]) x.drawImage(im[2], W / 2 - 150, 1575, 300, 300); else seal(x, W / 2, 1640, 140);
@@ -235,7 +234,7 @@
   function cover(x, nm){
     var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1d3a86"); g.addColorStop(1, "#0b1740"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.lineWidth = 14; x.strokeStyle = "#e6b422"; x.strokeRect(90, 90, W - 180, H - 180); x.lineWidth = 5; x.strokeRect(120, 120, W - 240, H - 240);
-    x.fillStyle = "#e6b422"; fit(x, "GLOBAL GUMSHOES", 1200, 170, HEAD); x.textAlign = "center"; x.fillText("GLOBAL GUMSHOES", W / 2, 420);
+    x.fillStyle = "#e6b422"; fit(x, "US GUMSHOES", 1200, 170, HEAD); x.textAlign = "center"; x.fillText("US GUMSHOES", W / 2, 420);
     var cx = W / 2, cy = 1000;
     x.lineWidth = 16; x.strokeStyle = "#e6b422"; x.beginPath(); x.arc(cx, cy, 330, 0, 7); x.stroke(); x.lineWidth = 8;
     x.beginPath(); x.ellipse(cx, cy, 130, 330, 0, 0, 7); x.stroke(); x.beginPath(); x.moveTo(cx - 330, cy); x.lineTo(cx + 330, cy); x.moveTo(cx - 290, cy - 160); x.lineTo(cx + 290, cy - 160); x.moveTo(cx - 290, cy + 160); x.lineTo(cx + 290, cy + 160); x.stroke();
@@ -268,7 +267,7 @@
       x.save(); x.translate(cx, cy); x.rotate(rot); x.globalAlpha = .92; x.strokeStyle = color; x.fillStyle = color; x.lineWidth = 10;
       if ((seed >> 3) % 2){ x.beginPath(); x.arc(0, 0, 215, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 192, 0, 7); x.stroke(); }
       else { rr(x, -285, -200, 570, 400, 26); x.stroke(); x.lineWidth = 4; rr(x, -265, -180, 530, 360, 18); x.stroke(); }
-      x.textAlign = "center"; x.font = "110px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; x.fillText(s.flag || "🌍", 0, -40);
+      x.textAlign = "center"; x.font = "110px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; x.fillText(s.flag || "🗽", 0, -40);
       fit(x, String(s.country).toUpperCase(), 460, 56, HEAD); x.fillText(String(s.country).toUpperCase(), 0, 40);
       fit(x, "ARRIVED · " + s.city, 460, 34, BODY, "bold"); x.fillText("ARRIVED · " + (s.city || ""), 0, 90);
       x.font = "bold 32px " + BODY; x.fillText((s.date || "") + (s.time ? " " + s.time : ""), 0, 138);
@@ -287,7 +286,7 @@
     return Promise.resolve(out);
   }
 
-  /* ---------- world map + notes sheet ---------- */
+  /* ---------- US map + notes sheet ---------- */
   var mapCache = null;
   /* logoImg: the logo as an Image for canvas drawing */
   function logoImg(kind){
@@ -295,7 +294,7 @@
       try { var svg = (window.ggLogo ? ggLogo(300, kind || "mark", true, true) : logo(300)), b = new Blob([svg], {type: "image/svg+xml;charset=utf-8"}), u = URL.createObjectURL(b), i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ res(null); }; i.src = u; } catch (e) { res(null); }
     });
   }
-  /* mapImg: the world map as an Image for the map sheet */
+  /* mapImg: the US map as an Image for the map sheet */
   function mapImg(){
     if (mapCache) return Promise.resolve(mapCache);
     return new Promise(function(res){
@@ -303,16 +302,14 @@
         var tpl = document.getElementById("gm-tpl"), src = tpl && tpl.content.querySelector("svg"); if (!src){ res(null); return; }
         var svg = src.cloneNode(true);
         svg.setAttribute("width", "2000"); svg.setAttribute("height", "1040");
-        var want = {}; try { CITIES.forEach(function(c){ want[c.name] = 1; }); } catch (e) {}
-        var pts = [], seen = {};
-        [].slice.call(svg.querySelectorAll("text.cy")).forEach(function(t){ var nm = t.textContent; if (want[nm] && !seen[nm]){ seen[nm] = 1; pts.push({n: nm, x: +t.getAttribute("x"), y: +t.getAttribute("y")}); } });
+        // biggest cities first, so they get their names when a corner is crowded
+        var pts = CITIES.slice().sort(function(a, b){ return (b.capital - a.capital); }).map(function(c){ var p = AIRPORT[c.name]; return {n: c.short, x: p.x, y: p.y}; });
         [].slice.call(svg.querySelectorAll(".gm-lv")).forEach(function(g){ if (+g.getAttribute("data-z") > 3) g.remove(); else [].slice.call(g.querySelectorAll("text")).forEach(function(t){ if (!/\b(n|w)\b/.test(t.getAttribute("class") || "")) t.remove(); }); });
         [].slice.call(svg.querySelectorAll(".gm-dots,.gm-rivers")).forEach(function(g){ g.remove(); });
         var st = document.createElementNS("http://www.w3.org/2000/svg", "style");
-        st.textContent = "svg>path:first-of-type{fill:#e3f1fb}svg>path:nth-of-type(2){stroke:#a9c6dc;stroke-opacity:.8;stroke-width:1}.country{fill:#ffffff!important}#small-countries{fill:#fff}#borders{stroke:#2a2944;stroke-width:1.6}.gm-lakes{fill:#e3f1fb;stroke:#2a2944;stroke-width:1}.gm-labels{font:700 17px Arial,sans-serif;text-anchor:middle}.gm-labels text{fill:#222;paint-order:stroke;stroke:#fff;stroke-width:4px}.gm-labels text.w{fill:#3d6f9c;font-style:italic;font-weight:400}";
+        st.textContent = "svg>rect:first-of-type{fill:#e3f1fb}.gm-land{fill:#eee}.country{fill:#ffffff!important;stroke:#2a2944;stroke-width:1.6}.small-country{fill:#fff!important;stroke:#2a2944}.gm-boxes *{fill:none!important;stroke:#7d92a8!important}.gm-lakes{fill:#e3f1fb;stroke:#2a2944;stroke-width:1}.gm-labels{font:700 17px Arial,sans-serif;text-anchor:middle}.gm-labels text{fill:#8a8fa8;paint-order:stroke;stroke:#fff;stroke-width:4px}.gm-labels text.w{fill:#3d6f9c;font-style:italic;font-weight:400}";
         svg.insertBefore(st, svg.firstChild);
         var NS = "http://www.w3.org/2000/svg", grp = document.createElementNS(NS, "g"), boxes = [];
-        pts.sort(function(a, b){ return a.x - b.x; });
         pts.forEach(function(p){
           var c = document.createElementNS(NS, "circle"); c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", 6); c.setAttribute("fill", "#d23a3a"); c.setAttribute("stroke", "#fff"); c.setAttribute("stroke-width", 2); grp.appendChild(c);
           var w = p.n.length * 7.6 + 4, left = p.x > 1800, x0 = left ? p.x - 10 - w : p.x + 10, bx = {a: x0, b: p.y - 9, c: x0 + w, d: p.y + 9}, hit = false;
@@ -334,25 +331,25 @@
     x.lineWidth = 4; x.strokeStyle = "#d9a21b"; rr(x, 75, 75, W - 150, H - 150, 24); x.stroke();
     if (lg) x.drawImage(lg, 110, 100, 240, 240);
     x.textAlign = "left"; x.fillStyle = "#1f2f66"; fit(x, title, 1050, 120, HEAD); x.fillText(title, 380, 245);
-    x.fillStyle = "#d23a3a"; fit(x, "GLOBAL GUMSHOES", 1000, 52, HEAD); x.fillText("GLOBAL GUMSHOES", 384, 140);
+    x.fillStyle = "#d23a3a"; fit(x, "US GUMSHOES", 1000, 52, HEAD); x.fillText("US GUMSHOES", 384, 140);
     x.fillStyle = "#3a2f1a"; fit(x, sub, 1200, 44, BODY, "italic"); x.fillText(sub, 384, 310);
   }
   function blank(x, label, x0, y, w, val){ x.textAlign = "left"; x.font = "800 36px " + BODY; x.fillStyle = "#1f2f66"; x.fillText(label, x0, y); var lw = x.measureText(label).width + 14; x.fillStyle = "#1f2f66"; x.fillRect(x0 + lw, y + 6, w - lw, 3); if (val){ fit(x, val, w - lw - 10, 44, SCRIPT); x.fillStyle = "#2a4fb0"; x.textAlign = "left"; x.fillText(val, x0 + lw + 8, y); } }
   var packMode = false, teamN = 1, sel = {};
   function nameVal(){ return (packMode && teamN > 1) ? "" : detName(); }
-  function cur(){ try { if (S && !S.over && S.route){ var c0 = CITIES[S.route[0]]; return {tour: S.tourName || "", loot: loot().name, start: c0.name + ", " + c0.country, sus: S.sus}; } } catch (e) {} return null; }
+  function cur(){ try { if (S && !S.over && S.route){ var c0 = CITIES[S.route[0]]; return {tour: S.tourName || "", loot: loot().name, start: cityLine(c0), sus: S.sus}; } } catch (e) {} return null; }
   /* mapSheet / notesSheet / lineupSheet: the three standard worksheet pages */
   function mapSheet(){
     return Promise.all([logoImg(), mapImg()]).then(function(im){
-      var cv = mk(), x = cv.getContext("2d"); head(x, im[0], "WORLD MAP", "Follow the thief! Draw their path and circle every city you visit.");
+      var cv = mk(), x = cv.getContext("2d"); head(x, im[0], "US MAP", "Follow the thief! Draw their path and circle every city you visit.");
       var cc = cur(); blank(x, "Detective:", 110, 395, 780, nameVal()); blank(x, "Case:", 940, 395, 650, cc && cc.tour);
-      if (im[1]){ x.drawImage(im[1], 100, 450, 1500, 780); } else { x.font = "40px " + BODY; x.fillStyle = "#888"; x.textAlign = "center"; x.fillText("Open the world map in the game once, then try again.", W / 2, 840); }
+      if (im[1]){ x.drawImage(im[1], 100, 450, 1500, 780); } else { x.font = "40px " + BODY; x.fillStyle = "#888"; x.textAlign = "center"; x.fillText("Open the US map in the game once, then try again.", W / 2, 840); }
       x.lineWidth = 6; x.strokeStyle = "#1f2f66"; x.strokeRect(100, 450, 1500, 780);
       x.textAlign = "left"; x.fillStyle = "#1f2f66"; x.font = "70px " + HEAD; x.fillText("MY TRAIL", 110, 1320);
       x.font = "34px " + BODY; x.fillStyle = "#555"; x.fillText("Write each stop as you go.", 560, 1318);
       for (var i = 0; i < 7; i++){
         var y = 1400 + i * 100; x.beginPath(); x.arc(150, y - 12, 34, 0, 7); x.fillStyle = "#1f2f66"; x.fill(); x.fillStyle = "#fff"; x.font = "800 38px " + BODY; x.textAlign = "center"; x.fillText(String(i + 1), 150, y);
-        blank(x, "City", 215, y, 480); blank(x, "Country", 720, y, 420); blank(x, "Clue", 1165, y, 435);
+        blank(x, "City", 215, y, 480); blank(x, "State", 720, y, 420); blank(x, "Clue", 1165, y, 435);
       }
       return cv;
     });
@@ -404,7 +401,7 @@
       });
     });
   }
-  var PAGES = [["team", "Team HQ (jobs for each detective)", teamSheet, 0], ["lineup", "Suspect lineup", lineupSheet, 1], ["tracker", "Clue Tracker", trackerSheet, 0], ["notes", "Notes sheet", notesSheet, 1], ["flight", "Flight Log", flightSheet, 0], ["map", "World map", mapSheet, 0], ["facts", "Country Cards", factsSheet, 0], ["finale", "Case Closed Report + secret code", finaleSheet, 1], ["word", "Word search", wordSheet, 0]];
+  var PAGES = [["team", "Team HQ (jobs for each detective)", teamSheet, 0], ["lineup", "Suspect lineup", lineupSheet, 1], ["tracker", "Clue Tracker", trackerSheet, 0], ["notes", "Notes sheet", notesSheet, 1], ["flight", "Flight Log", flightSheet, 0], ["map", "US map", mapSheet, 0], ["facts", "State Cards", factsSheet, 0], ["finale", "Case Closed Report + secret code", finaleSheet, 1], ["word", "Word search", wordSheet, 0]];
   var META = {team: {m: 2, g: "q"}, lineup: {m: 5, g: "q"}, notes: {m: 3, g: "q"}, map: {m: 3, g: "q"}, finale: {m: 3, g: "q"}, tracker: {m: 3, g: "s"}, flight: {m: 2, g: "s"}, facts: {m: 4, g: "s"}, word: {m: 5, g: "s", per: 1},
     cipher: {m: 5, g: "f", per: 1}, mcipher: {m: 6, g: "f", per: 1}, cross: {m: 8, g: "f", per: 1}, dirs: {m: 4, g: "f"}, stamps: {m: 3, g: "f"}, missions: {m: 6, g: "f"}, briefing: {m: 2, g: "f", once: 1}, score: {m: 2, g: "f", once: 1}, badges: {m: 2, g: "f", once: 1}, wall: {m: 2, g: "f", once: 1}, ans: {m: 0, g: "f", end: 1}};
   var QUICK = ["team", "lineup", "notes", "map", "finale"], STD = QUICK.concat(["tracker", "flight", "facts", "word"]), preset = "std";
@@ -418,7 +415,7 @@
   /* v1.209: one packet per detective (job title tag in the corner, map and word search in every packet, packets print in order, optional duplex padding) */
   var duplex = false; try { duplex = localStorage.getItem("gg-duplex") === "1"; } catch (e) {}
   var ROLES = {
-    4: [["🗺️", "NAVIGATOR", ["flight", "dirs"]], ["📝", "CLUE KEEPER", ["notes", "tracker", "cipher"]], ["🕵️", "SUSPECT SLEUTH", ["mcipher", "missions"]], ["🌍", "FACT FINDER", ["facts", "cross", "stamps"]]],
+    4: [["🗺️", "NAVIGATOR", ["flight", "dirs"]], ["📝", "CLUE KEEPER", ["notes", "tracker", "cipher"]], ["🕵️", "SUSPECT SLEUTH", ["mcipher", "missions"]], ["🗽", "FACT FINDER", ["facts", "cross", "stamps"]]],
     3: [["🗺️", "NAVIGATOR", ["flight", "dirs", "stamps"]], ["📝", "CLUE KEEPER", ["notes", "tracker", "cipher"]], ["🕵️", "SUSPECT SLEUTH", ["facts", "mcipher", "cross", "missions"]]],
     2: [["🗺️", "NAVIGATOR", ["flight", "facts", "dirs", "stamps", "cross"]], ["📝", "CLUE KEEPER", ["notes", "tracker", "cipher", "mcipher", "missions"]]]
   };
@@ -492,7 +489,7 @@
       PAGES.forEach(function(p){ var m = META[p[0]] || {g: "f"}; if (m.g !== g[0]) return; var dis = p[0] === "team" && teamN < 2;
         h += '<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:5px 0' + (dis ? ';opacity:.45' : '') + '"><input type="checkbox" data-p="' + p[0] + '"' + (sel[p[0]] && !dis ? ' checked' : '') + (dis ? ' disabled' : '') + ' style="width:22px;height:22px"> <span>' + p[1] + ' <small>' + (m.m ? '~' + m.m + ' min' : '') + (teamN > 1 && (ALL.indexOf(p[0]) >= 0 || (m.per)) ? ' · own copy each' : '') + (m.once ? ' · one for the team' : '') + '</small></span></label>'; });
     });
-    h += '<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:12px 0 2px;font-weight:700"><input type="checkbox" id="tr-dx"' + (duplex ? ' checked' : '') + ' style="width:22px;height:22px"> Two-sided printing (duplex)</label><div style="font-size:13px">Each detective gets their own packet with their job in the corner, a world map and a word search. Packets print in order, so no sorting. With two-sided on, every packet has an even number of pages so none share a sheet. Choose two-sided in the print window too.</div>';
+    h += '<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:12px 0 2px;font-weight:700"><input type="checkbox" id="tr-dx"' + (duplex ? ' checked' : '') + ' style="width:22px;height:22px"> Two-sided printing (duplex)</label><div style="font-size:13px">Each detective gets their own packet with their job in the corner, a US map and a word search. Packets print in order, so no sorting. With two-sided on, every packet has an even number of pages so none share a sheet. Choose two-sided in the print window too.</div>';
     return h + '<button class="btn" type="button" data-a="case-print">🖨️ Print the case pack</button><button class="btn alt" type="button" data-a="case-save">🖼️ Save pack as pictures</button>';
   }
   function bossPrint(h){
@@ -518,9 +515,9 @@
     return logoImg().then(function(lg){
       var a = sheet("TEAM HQ", "One case, " + teamN + " detectives. Pick a job and switch every city!", lg), x = a[1];
       blank(x, "Team name:", 110, 470, 1490);
-      var R4 = [["🗺️", "NAVIGATOR", "Uses the World Map, Flight Log and Compass page. Plans the flights and counts the hours."], ["📝", "CLUE KEEPER", "Uses the Notes sheet, Clue Tracker and Secret Code Lab. Writes down every clue and cracks the codes."], ["🕵️", "SUSPECT SLEUTH", "Uses the lineup, Math Cipher and Mini-Missions. Crosses out suspects and solves number codes."], ["🌍", "FACT FINDER", "Uses the Country Cards, Crossword and Passport Stamps. Collects facts and fills the crossword."]];
-      var R3 = [R4[0], R4[1], ["🕵️", "SUSPECT SLEUTH", "Uses the lineup, Country Cards, Math Cipher and Crossword. Crosses out suspects and collects facts."]];
-      var R2 = [["🗺️", "NAVIGATOR", "Uses the World Map, Flight Log, Country Cards, Compass page and Crossword. Plans the flights."], ["📝", "CLUE KEEPER", "Uses the lineup, Notes, Clue Tracker and both code pages. Writes down clues and cracks codes."]];
+      var R4 = [["🗺️", "NAVIGATOR", "Uses the US Map, Flight Log and Compass page. Plans the flights and counts the hours."], ["📝", "CLUE KEEPER", "Uses the Notes sheet, Clue Tracker and Secret Code Lab. Writes down every clue and cracks the codes."], ["🕵️", "SUSPECT SLEUTH", "Uses the lineup, Math Cipher and Mini-Missions. Crosses out suspects and solves number codes."], ["🗽", "FACT FINDER", "Uses the State Cards, Crossword and Passport Stamps. Collects facts and fills the crossword."]];
+      var R3 = [R4[0], R4[1], ["🕵️", "SUSPECT SLEUTH", "Uses the lineup, State Cards, Math Cipher and Crossword. Crosses out suspects and collects facts."]];
+      var R2 = [["🗺️", "NAVIGATOR", "Uses the US Map, Flight Log, State Cards, Compass page and Crossword. Plans the flights."], ["📝", "CLUE KEEPER", "Uses the lineup, Notes, Clue Tracker and both code pages. Writes down clues and cracks codes."]];
       var roles = teamN >= 4 ? R4 : teamN === 3 ? R3 : R2, n = roles.length, gap = 30, ch = Math.floor((1360 - gap * (n - 1)) / n), es = Math.min(150, ch - 100);
       roles.forEach(function(r, i){
         var y = 540 + i * (ch + gap); x.fillStyle = i % 2 ? "#fdeceb" : "#eaf0ff"; rr(x, 100, y, 1500, ch, 26); x.fill(); x.lineWidth = 5; x.strokeStyle = i % 2 ? "#c23a3a" : "#1f2f66"; rr(x, 100, y, 1500, ch, 26); x.stroke();
@@ -563,18 +560,18 @@
   }
   function factsSheet(){
     return logoImg().then(function(lg){
-      var a = sheet("COUNTRY CARDS", "Collect a card for every country you visit.", lg), x = a[1];
+      var a = sheet("STATE CARDS", "Collect a card for every state you visit.", lg), x = a[1];
       for (var i = 0; i < 6; i++){
         var cx = 100 + (i % 2) * 760, cy = 460 + Math.floor(i / 2) * 530; x.fillStyle = "#fffdf4"; rr(x, cx, cy, 740, 510, 24); x.fill(); x.lineWidth = 5; x.strokeStyle = "#1f2f66"; rr(x, cx, cy, 740, 510, 24); x.stroke();
         x.setLineDash([14, 10]); x.lineWidth = 4; x.strokeStyle = "#8a7a50"; rr(x, cx + 25, cy + 25, 200, 130, 10); x.stroke(); x.setLineDash([]);
         x.font = "30px " + BODY; x.fillStyle = "#8a7a50"; x.textAlign = "center"; x.fillText("Draw the flag", cx + 125, cy + 98);
-        blank(x, "Country:", cx + 245, cy + 75, 470); blank(x, "City:", cx + 245, cy + 140, 470);
-        blank(x, "Language:", cx + 30, cy + 235, 680); blank(x, "Money:", cx + 30, cy + 310, 680); blank(x, "Hello word:", cx + 30, cy + 385, 680); blank(x, "Neat fact:", cx + 30, cy + 460, 680);
+        blank(x, "State:", cx + 245, cy + 75, 470); blank(x, "City:", cx + 245, cy + 140, 470);
+        blank(x, "Nickname:", cx + 30, cy + 235, 680); blank(x, "State bird:", cx + 30, cy + 310, 680); blank(x, "State flower:", cx + 30, cy + 385, 680); blank(x, "Neat fact:", cx + 30, cy + 460, 680);
       }
       return a[0];
     });
   }
-  var MSGS = ["GREAT JOB DETECTIVE", "THE WORLD IS YOURS TO EXPLORE", "BUDDY SAYS GOOD WORK", "NEVER STOP ASKING QUESTIONS", "THE CHIEF IS PROUD OF YOU", "FOLLOW EVERY CLUE"];
+  var MSGS = ["GREAT JOB DETECTIVE", "FROM SEA TO SHINING SEA", "BUDDY SAYS GOOD WORK", "NEVER STOP ASKING QUESTIONS", "THE CHIEF IS PROUD OF YOU", "FOLLOW EVERY CLUE"];
   function finaleSheet(){
     return logoImg().then(function(lg){
       var a = sheet("CASE CLOSED REPORT", "Prove it! Show how you caught the thief.", lg), x = a[1], cc = a[2];
@@ -697,7 +694,7 @@
       var oo = {}; (d.opts || []).forEach(function(o){ oo[o.id] = (popt[d.key] || {})[o.id] || o.def || o.choices[0][0]; });
       Promise.resolve().then(function(){ return d.make(oo); }).then(function(u){ msg(""); if (!u || !u.length){ msg("Nothing to print for that choice yet."); return; } pa[2] === "print" ? printUrls(u) : saveUrls(u, d.file || ("gumshoe-" + d.key)); }).catch(function(e){ msg("Could not build that page here. Try again."); try { console.error(e); } catch (e2) {} }); return; }
     if (a.indexOf("case") === 0){ casePack().then(function(u){ msg(""); a === "case-print" ? printUrls(u) : saveUrls(u, "gumshoe-case-pack"); }).catch(function(){ msg("Could not build that page here. Try again."); }); return; }
-    if (a.indexOf("map") === 0 || a.indexOf("notes") === 0){ (a.indexOf("map") === 0 ? mapSheet : notesSheet)().then(function(cv){ var u = cv.toDataURL("image/jpeg", .92); msg(""); a.slice(-5) === "print" ? printUrls([u]) : saveUrls([u], a.indexOf("map") === 0 ? "gumshoe-world-map" : "gumshoe-notes"); }).catch(function(){ msg("Could not build that page here. Try again."); }); return; }
+    if (a.indexOf("map") === 0 || a.indexOf("notes") === 0){ (a.indexOf("map") === 0 ? mapSheet : notesSheet)().then(function(cv){ var u = cv.toDataURL("image/jpeg", .92); msg(""); a.slice(-5) === "print" ? printUrls([u]) : saveUrls([u], a.indexOf("map") === 0 ? "gumshoe-us-map" : "gumshoe-notes"); }).catch(function(){ msg("Could not build that page here. Try again."); }); return; }
     if (a.indexOf("cert") === 0) cert().then(function(cv){ var u = cv.toDataURL("image/jpeg", .92); msg(""); a === "cert-print" ? printUrls([u]) : saveUrls([u], "gumshoe-certificate"); });
     else passPages(false).then(function(u){ msg(""); a === "pass-print" ? printUrls(u) : saveUrls(u, "gumshoe-passport"); });
   }
@@ -745,6 +742,6 @@
   try { addTopBtn(); } catch (e) {}
   window.ggTrophy = {open: open, cert: cert, passPages: passPages, mapSheet: mapSheet, notesSheet: notesSheet, lineupSheet: lineupSheet, teamSheet: teamSheet, trackerSheet: trackerSheet, flightSheet: flightSheet, factsSheet: factsSheet, finaleSheet: finaleSheet, wordSheet: wordSheet, pack: casePack, setTeam: setTeam};
   window.ggTrophy.addPage = function(key, label, fn){ PAGES.push([key, label, fn, 0]); if (preset === "full" && teamN) sel[key] = true; };
-  window.ggTrophy.H = {ANS: [], det: function(){ return curDet; }, teamN: function(){ return teamN; }, roles: function(){ return teamN > 1 ? ROLES[teamN] : ROLES[4]; }, mk: mk, head: head, sheet: sheet, blank: blank, rr: rr, fit: fit, wrap: wrap, logoImg: logoImg, img: img, mapImg: mapImg, rng: rng, hstr: hstr, caseSeed: caseSeed, cur: cur, today: today, tbl: tbl, W: W, H: H, HEAD: HEAD, BODY: BODY, SCRIPT: SCRIPT, nameVal: nameVal, detName: detName, J: J, paper: paper, frame: frame, seal: seal, star: star, ctr: ctr, INK: INK, RANKS: RANKS, BADGES: BADGES, CONTS: CONTS, TIERS: TIERS, career: career, pts: pts, stamps: stamps, rankOf: rankOf, visited: visited, loadImg: loadImg, printUrls: printUrls, saveUrls: saveUrls, msg: msg, bwOn: function(){ return bw; }};
+  window.ggTrophy.H = {ANS: [], det: function(){ return curDet; }, teamN: function(){ return teamN; }, roles: function(){ return teamN > 1 ? ROLES[teamN] : ROLES[4]; }, mk: mk, head: head, sheet: sheet, blank: blank, rr: rr, fit: fit, wrap: wrap, logoImg: logoImg, img: img, mapImg: mapImg, rng: rng, hstr: hstr, caseSeed: caseSeed, cur: cur, today: today, tbl: tbl, W: W, H: H, HEAD: HEAD, BODY: BODY, SCRIPT: SCRIPT, nameVal: nameVal, detName: detName, J: J, paper: paper, frame: frame, seal: seal, star: star, ctr: ctr, INK: INK, RANKS: RANKS, BADGES: BADGES, CONTS: CONTS, career: career, pts: pts, stamps: stamps, rankOf: rankOf, visited: visited, loadImg: loadImg, printUrls: printUrls, saveUrls: saveUrls, msg: msg, bwOn: function(){ return bw; }};
   window.ggTrophy.addPrintable = function(d){ PRINTS.push(d); };
 })();

@@ -18,7 +18,7 @@
   /* $: short querySelector helper (optional root element) */
   var $ = function(q, r){ return (r || document).querySelector(q); };
   /* ICONS: toolbar button aria-label -> emoji shown on the button */
-  var ICONS = {"Places to visit": "🔍", "World map": "🌍", "Passport": "🛂", "Crime computer": "🕵️", "Clue notepad": "📝", "Flag glossary": "🚩", "Trophy Room": "🏆"};
+  var ICONS = {"Places to visit": "🔍", "US map": "🗺️", "Passport": "🛂", "Crime computer": "🕵️", "Clue notepad": "📝", "Flag glossary": "🚩", "Trophy Room": "🏆"};
   /* ---- emoji icons on the toolbar ---- */
   /* STYLES: 40px toolbar buttons, red NEW badge (.gg-new::after) with pulse, and the Help screen (#gg-help) layout */
   var css = document.createElement("style");
@@ -81,13 +81,13 @@
   /* ROWS / ROWS2: the rows shown on the Help screen: [emoji, title, one-line description] */
   var ROWS = [
     ["🔍", "Places", "Choose where to search in this city. Every visit costs 2 hours."],
-    ["🌍", "World map", "See every city, the thief's trail and compass clues."],
-    ["🛂", "Passport", "Your stamps, Field Notebook and continent badges."],
+    ["🗺️", "US map", "See every city, the thief's trail and compass clues."],
+    ["🛂", "Passport", "Your stamps, Field Notebook and region badges."],
     ["🕵️", "Crime computer", "Enter clues and it crosses off suspects. Ask for a warrant here."],
     ["📝", "Clue notes", "Every clue you have found, ready to read again."],
-    ["🚩", "Flags", "Every country's flag, with its name."],
+    ["🚩", "Flags", "Every state and territory flag, with its name."],
     ["🎵", "Radio", "Music and sound on or off."],
-    ["🏛️", "Govt Cards", "Pick any country to see how it is governed, who leads it and how to say the names."]
+    ["🏛️", "Govt Cards", "Pick any state or territory to see how it is governed, who leads it and how to say the names."]
   ];
   var ROWS2 = [
     ["ℹ️", "Help", "This screen! The round ℹ️ button stays in the lower right corner."],

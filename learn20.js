@@ -1,16 +1,16 @@
 /* ============================================================
  * @file     learn20.js
  * @added    v1.169 (live file)  (comments added 2026-12-21, no code changes)
- * @purpose  Learning extras: compass clues and say-hello clues in every city, landing quizzes (continent / flag / hello / farthest), continent explorer badges, first-time Buddy tips, and the Field Notebook.
+ * @purpose  Learning extras: compass clues and say-hello clues in every city, landing quizzes (region / flag / hello / farthest), region explorer badges, first-time Buddy tips, and the Field Notebook.
  * @depends  globals: S, CITIES, render, doFly, openPassport; GG_GEO (coords20.js) for compass; localStorage 'gg-career', 'gg-learn'
- * @hooks    wraps doFly (schedules a quiz after landing), render (adds clues, records the visit), openPassport (adds the continent badge section)
+ * @hooks    wraps doFly (schedules a quiz after landing), render (adds clues, records the visit), openPassport (adds the region badge section)
  * @exposes  window.ggNotebook, window.__ggBuddyOnce, window.__ggLearnT = {showQuiz, makeQuiz, recordVisit}, window.__ggQuizHold
  * @gotcha   __ggQuizHold is true until the landing quiz has been shown: help20.js ggTipGate makes spoken tips wait while it is true.
  * @gotcha   Quiz points are added to career.bonus with earnPoints (they show in Case Score and lifetime score).
- * @gotcha   Greeting table rows: 'Language|word|pronunciation|meaning', meaning blank = 'hello'.
+ * @gotcha   Only places with their own famous greeting are in the HELLO table: 'Place|word|pronunciation|language'.
  * @gotcha   Tips (buddyOnce) fire once ever per id and only when Buddy tips are on.
  * ============================================================ */
-/* v1.169: learning extras - compass clues, say-hello clues, landing quizzes (continent / flag / hello / farthest), continent explorer badges, Field Notebook */
+/* v1.169: learning extras - compass clues, say-hello clues, landing quizzes (region / flag / hello / farthest), region explorer badges, Field Notebook */
 (function(){
 if (window.__ggLearn) return; window.__ggLearn = 1;
 const $ = s => document.querySelector(s);
@@ -34,120 +34,32 @@ const gst = document.createElement("style"); gst.textContent = [
 const load = () => { try { return JSON.parse(localStorage.getItem(LS) || "null") || {}; } catch (e) { return {}; } };
 const store = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
 
-/* ---------- greetings: Language|word|pronunciation|meaning (meaning blank = hello) ---------- */
+/* ---------- greetings: Place|word|pronunciation|language ---------- */
 const HELLO = {};
-`Dari|Salaam|sah-LAAM|
-Albanian|Përshëndetje|pur-shun-DET-yeh|
-Arabic|Marhaba|MAR-hah-bah|
-Catalan|Hola|OH-lah|
-Portuguese|Olá|oh-LAH|
-Spanish|Hola|OH-lah|
-Armenian|Barev|bah-REV|
-German|Guten Tag|GOO-ten tahk|good day
-Azerbaijani|Salam|sah-LAHM|
-Bengali|Nomoshkar|NOH-mosh-kar|
-Belarusian|Dobry dzień|DOH-bree jen|good day
-Dutch|Hallo|HAH-loh|
-Dzongkha|Kuzuzangpo la|koo-zoo-ZONG-po lah|
-Bosnian|Zdravo|ZDRAH-voh|
-Setswana|Dumela|doo-MEH-lah|
-Malay|Apa khabar|AH-pah KAH-bar|how are you
-Bulgarian|Zdravei|ZDRAH-vay|
-Khmer|Sua s'dei|soo-ah s'DAY|
-French|Bonjour|bohn-ZHOOR|
-Mandarin|Ni hao|nee HOW|
-Croatian|Bok|BOHK|
-Greek|Yassou|YAH-soo|
-Czech|Ahoj|AH-hoy|
-Danish|Hej|HY|
-Estonian|Tere|TEH-reh|
-Amharic|Selam|seh-LAHM|
-Fijian|Bula|MBOO-lah|
-Finnish|Hei|HAY|
-Georgian|Gamarjoba|gah-mar-JOH-bah|
-Twi|Akwaaba|ah-KWAH-bah|welcome
-Haitian Creole|Bonjou|bohn-ZHOO|
-Hungarian|Szia|SEE-ah|
-Icelandic|Góðan daginn|GOH-thahn DY-in|good day
-Hindi|Namaste|nuh-muh-STAY|
-Indonesian|Halo|HAH-loh|
-Persian|Salaam|sah-LAAM|
-Irish|Dia duit|DEE-ah gwit|
-Hebrew|Shalom|shah-LOHM|
-Italian|Ciao|CHOW|
-Jamaican Patois|Wah gwaan|wah GWAHN|what's going on
-Japanese|Konnichiwa|kone-nee-chee-WAH|
-Kazakh|Salem|sah-LEM|
-Swahili|Jambo|JAHM-boh|
-Kyrgyz|Salam|sah-LAHM|
-Lao|Sabaidee|sah-BY-dee|
-Latvian|Sveiki|SVAY-kee|
-Sesotho|Dumela|doo-MEH-lah|
-Lithuanian|Labas|LAH-bahs|
-Luxembourgish|Moien|MOY-en|
-Malagasy|Salama|sah-LAH-mah|
-Chichewa|Moni|MOH-nee|
-Dhivehi|Assalaam alaikum|ah-sah-LAAM ah-LAY-koom|peace be with you
-Bambara|I ni ce|ee nee CHEH|
-Maltese|Bonġu|bon-JOO|good day
-Romanian|Salut|sah-LOOT|
-Mongolian|Sain baina uu|SAIN BAIN oo|
-Montenegrin|Zdravo|ZDRAH-voh|
-Burmese|Mingalaba|min-gah-lah-BAH|
-Afrikaans|Goeie dag|KHOO-yuh dakh|good day
-Nepali|Namaste|nuh-muh-STAY|
-Maori|Kia ora|kee-ah OR-ah|
-Hausa|Sannu|SAHN-noo|
-Korean|Annyeong haseyo|ahn-nyong hah-SEH-yo|
-Macedonian|Zdravo|ZDRAH-voh|
-Norwegian|Hei|HAY|
-Urdu|Assalam alaikum|ah-sah-LAAM ah-LAY-koom|peace be with you
-Tok Pisin|Gude|GOO-deh|good day
-Filipino|Kumusta|koo-moos-TAH|
-Polish|Cześć|CHESHCH|
-Russian|Privet|pree-VYET|
-Kinyarwanda|Muraho|moo-RAH-hoh|
-Samoan|Talofa|tah-LOH-fah|
-Wolof|Nanga def|NAN-gah def|how are you
-Serbian|Zdravo|ZDRAH-voh|
-Slovak|Ahoj|AH-hoy|
-Slovene|Živjo|ZHEEV-yoh|
-Somali|Iska warran|EES-kah WAH-run|how are you
-Zulu|Sawubona|sah-woo-BOH-nah|
-Sinhala|Ayubowan|eye-yoo-BOH-wahn|
-Swedish|Hej|HAY|
-Tajik|Salom|sah-LOM|
-Thai|Sawasdee|sah-wah-DEE|
-Tongan|Mālō e lelei|MAH-loh eh LEH-lay|
-Turkish|Merhaba|mehr-hah-BAH|
-Turkmen|Salam|sah-LAHM|
-Luganda|Oli otya|OH-lee OH-chah|how are you
-Ukrainian|Pryvit|pri-VEET|
-Uzbek|Salom|sah-LOM|
-Vietnamese|Xin chào|sin CHOW|
-Bemba|Muli shani|moo-lee SHAH-nee|how are you
-Shona|Mhoro|MOH-roh|`.split("\n").forEach(l => { const p = l.split("|"); HELLO[p[0]] = {word: p[1], pron: p[2], mean: p[3] || "hello"}; });
-/* helloFor: the greeting entry for a country */
-function helloFor(country){
-  const info = window.__ggInfo && window.__ggInfo(country); if (!info || !info.lang) return null;
-  const h = HELLO[info.lang]; return h ? Object.assign({lang: info.lang}, h) : null;
-}
+`Hawaii|Aloha|uh-LOH-hah|Hawaiian
+Puerto Rico|Hola|OH-lah|Spanish
+Guam|Håfa adai|HAH-fah day|Chamorro
+Northern Mariana Islands|Håfa adai|HAH-fah day|Chamorro
+American Samoa|Talofa|tah-LOH-fah|Samoan`.split("\n").forEach(l => { const p = l.split("|"); HELLO[p[0]] = {word: p[1], pron: p[2], lang: p[3], mean: "hello"}; });
+const HELLO_WRONG = ["Bonjour", "Ciao", "Jambo", "Namaste", "Konnichiwa", "Aloha", "Hola", "Talofa"];
+/* helloFor: the greeting entry for a state or territory */
+const helloFor = state => HELLO[state] || null;
 const helloLine = h => `“${h.word}” (${h.pron})${h.mean === "hello" ? "" : " = " + h.mean}`;
 
 /* ---------- map helpers ---------- */
 const pos = i => (typeof CITIES !== "undefined" && CITIES[i] && typeof AIRPORT !== "undefined") ? AIRPORT[CITIES[i].name] : null;
 const DIRS = [["north","⬆️"],["north-east","↗️"],["east","➡️"],["south-east","↘️"],["south","⬇️"],["south-west","↙️"],["west","⬅️"],["north-west","↖️"]];
-/* dirOf: compass direction from city a to city b, in words for kids */
+/* dirOf: compass direction from city a to city b (indexes), from their real places on Earth, so Alaska, Hawaii and the territories are right too */
 function dirOf(a, b){
-  const dx = b.x - a.x, dy = b.y - a.y, deg = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-  return {d: DIRS[Math.round(deg / 45) % 8], dist: Math.hypot(dx, dy)};
+  const A = CITIES[a].name, B = CITIES[b].name;
+  return {d: DIRS[Math.round(GG_GEO.bearing(A, B) / 45) % 8], dist: GG_GEO.dist(A, B)};
 }
 const COMPASS = [
   (d, far) => `They said they were flying ${d[1]} ${d[0]} from here. ${far}`,
   (d, far) => `The ticket agent pointed ${d[1]} ${d[0]} and said “that way!” ${far}`,
   (d, far) => `Their plane ticket was headed ${d[1]} ${d[0]} on the map. ${far}`
 ];
-const farWords = dist => dist > 900 ? "It looked like a really long flight." : dist > 450 ? "It looked like a medium flight." : "It looked like a short hop.";
+const farWords = dist => dist > 1500 ? "It looked like a really long flight." : dist > 600 ? "It looked like a medium flight." : "It looked like a short hop.";
 const HELLO_CL = [
   h => `They said hello to me in a language I didn't know: ${helloLine(h)}`,
   h => `They kept practicing a greeting: ${helloLine(h)}`,
@@ -165,23 +77,21 @@ function addClues(){
     const h = hs("lrn|" + key + "|" + (S.thiefIdx || 0));
     const a = pos(from), b = pos(to);
     if (a && b && from !== to && h % 100 < 34){
-      const o = dirOf(a, b); r.lines.push({kind: "dest", lrn: "compass", hint: `The compass clue says ${o.d[1]} ${o.d[0]}. Open the 🌍 map, find ${CITIES[from].name}, and look ${o.d[0]} from there. Which city is that way?`, text: COMPASS[(h >>> 9) % COMPASS.length](o.d, farWords(o.dist))});
-      buddyOnce("compass", "Woof! That clue has a compass direction! Open the 🌍 map, find the city you are in, then look that way. The thief's next stop is over there!", "excited");
+      const o = dirOf(from, to); r.lines.push({kind: "dest", lrn: "compass", hint: `The compass clue says ${o.d[1]} ${o.d[0]}. Open the 🗺️ map, find ${CITIES[from].name}, and look ${o.d[0]} from there. Which city is that way? (Places drawn in boxes are really far away.)`, text: COMPASS[(h >>> 9) % COMPASS.length](o.d, farWords(o.dist))});
+      buddyOnce("compass", "Woof! That clue has a compass direction! Open the 🗺️ map, find the city you are in, then look that way. The thief's next stop is over there!", "excited");
     }
     const hello = helloFor(CITIES[to].country);
     if (hello && (h >>> 7) % 100 < 26){
-      r.lines.push({kind: "dest", lrn: "hello", hint: `That greeting is ${hello.lang}. Say it out loud! Which countries speak ${hello.lang}? Check the 🌍 map and your clues.`, text: HELLO_CL[(h >>> 14) % HELLO_CL.length](hello)});
-      buddyOnce("hello", "Sniff sniff... a greeting in another language! Try saying it out loud with the sounds in the brackets. The thief's next stop speaks that language. Which countries do?", "thinking");
+      r.lines.push({kind: "dest", lrn: "hello", hint: `That greeting is ${hello.lang}. Say it out loud! Where in the United States do people say it? Check the 🗺️ map and your clues.`, text: HELLO_CL[(h >>> 14) % HELLO_CL.length](hello)});
+      buddyOnce("hello", "Sniff sniff... a special greeting! Try saying it out loud with the sounds in the brackets. People say it at the thief's next stop. Where could that be?", "thinking");
     }
   }
 }
 
-/* ---------- visited countries, continent badges ---------- */
-const CONTS = ["Africa","Asia","Europe","North America","South America","Oceania"];
-const CEMO = {"Africa":"🌍","Europe":"🌍","Asia":"🌏","Oceania":"🌏","North America":"🌎","South America":"🌎"};
-const TIERS = [[3,"Explorer","🧭"],[6,"Expert","⭐"],[12,"Master","🏆"]];
-const contCounts = v => { const o = {}; CONTS.forEach(c => o[c] = 0); Object.keys(v || {}).forEach(k => { const c = continentOf(k); if (c && o[c] != null) o[c]++; }); return o; };
-const tierOf = n => { let t = -1; TIERS.forEach((x, i) => { if (n >= x[0]) t = i; }); return t; };
+/* ---------- visited states, region badges ---------- */
+const CONTS = REGIONS, CEMO = REGION_ICON;
+const contCounts = v => { const o = {}; CONTS.forEach(c => o[c] = 0); Object.keys(v || {}).forEach(k => { const c = regionOf(k); if (c && o[c] != null) o[c]++; }); return o; };
+const tierOf = (n, c) => { let t = -1; regionTiers(c).forEach((x, i) => { if (n >= x[0]) t = i; }); return t; };
 /* toast: small pop-up message */
 function toast(msg){
   const old = $("#gg-lt"); if (old) old.remove();
@@ -202,20 +112,21 @@ function buddyOnce(id, text, mood, screens){
 }
 /* runTips: show any first-time tip that applies to the current screen */
 function runTips(){
-  const t = tipQ[0];
+  // US v1.001: take the first tip that fits this screen, so a tip for another screen cannot hold up the line
+  const at = Math.max(0, tipQ.findIndex(x => S && x.screens.includes(S.screen))), t = tipQ[at], drop = () => tipQ.splice(at, 1);
   if (!t || !S || S.over){ if (!t || (S && S.over)){ tipQ.length = 0; clearInterval(tipT); tipT = null; } return; }
-  if (seenTip(t.id) || tipsOff()){ tipQ.shift(); return; }
-  if (++t.tries > 300){ tipQ.shift(); return; }
+  if (seenTip(t.id) || tipsOff()){ drop(); return; }
+  if (++t.tries > 300){ drop(); return; }
   if (!t.screens.includes(S.screen) || $(OVERLAYS)){ t.calm = 0; return; }
   if (++t.calm < 2) return;
   const g = window.ggTipGate ? window.ggTipGate(t.id, t.text) : null;
   if (g === "wait"){ t.tries--; t.calm = 0; return; }
-  if (g === "dot"){ tipQ.shift(); markTip(t.id); return; }
-  tipQ.shift(); markTip(t.id);
+  if (g === "dot"){ drop(); markTip(t.id); return; }
+  drop(); markTip(t.id);
   if (window.ggBuddy) window.ggBuddy(t.text, t.mood, {mute: true});
 }
 let lastCity = null;
-/* recordVisit: remember the country and continent as visited (feeds explorer badges and the passport) */
+/* recordVisit: remember the state and region as visited (feeds explorer badges and the passport) */
 function recordVisit(){
   if (!S || S.screen !== "city" || S.city == null || !CITIES[S.city]) return;
   const country = CITIES[S.city].country, k = S.city + "|" + (S.step || 0);
@@ -223,16 +134,15 @@ function recordVisit(){
   const d = load(); d.visited = d.visited || {};
   if (d.visited[country]) return;
   const before = contCounts(d.visited); d.visited[country] = 1; store(d);
-  if (Object.keys(d.visited).length >= 2) buddyOnce("notebook", "Guess what, partner? Every country you visit gets saved in your 📒 Field Notebook! Open your 🛂 passport and tap Notebook to see flags, money, languages and hello words.", "happy");
-  const c = continentOf(country); if (!c) return;
-  const after = contCounts(d.visited), t0 = tierOf(before[c]), t1 = tierOf(after[c]);
-  if (t1 > t0 && !seenTip("badge") && !tipsOff()){ buddyOnce("badge", `You earned your first continent badge: ${c} ${TIERS[t1][1]} ${TIERS[t1][2]}! Open 🏅 Badges and rewards to see them all. Visit more countries to level up!`, "excited"); }
-  else if (t1 > t0) setTimeout(() => toast(`${CEMO[c]} New badge: <b>${E(c)} ${TIERS[t1][1]}</b> ${TIERS[t1][2]}<br><small>${after[c]} countries in ${E(c)}!</small>`), 2500);
+  if (Object.keys(d.visited).length >= 2) buddyOnce("notebook", "Guess what, partner? Every state you visit gets saved in your 📒 Field Notebook! Open your 🛂 passport and tap Notebook to see flags, state birds, flowers and nicknames.", "happy");
+  const c = regionOf(country); if (!c) return;
+  const after = contCounts(d.visited), TIERS = regionTiers(c), t0 = tierOf(before[c], c), t1 = tierOf(after[c], c);
+  if (t1 > t0 && !seenTip("badge") && !tipsOff()){ buddyOnce("badge", `You earned your first region badge: ${c} ${TIERS[t1][1]} ${TIERS[t1][2]}! Open 🏅 Badges and rewards to see them all. Visit more states to level up!`, "excited"); }
+  else if (t1 > t0) setTimeout(() => toast(`${CEMO[c]} New badge: <b>${E(c)} ${TIERS[t1][1]}</b> ${TIERS[t1][2]}<br><small>${after[c]} ${c === "Territories" ? "of the territories" : "places in the " + E(c)}!</small>`), 2500);
 }
 
 /* ---------- landing quizzes ---------- */
 const OVERLAYS = "#gg-pass,#gg-sight,#gg-fly,#gg-arrest,#gg-call,#gg-walk,#gg-bd,#gg-title,#gg-brief,#gg-tq,#gg-wz,#gg-nb,#gp-ov,#gg-lens,#gm.open";
-const BLOCK_CONT = ["Turkey","Türkiye","Turkiye","Russia","Egypt","Kazakhstan","Azerbaijan","Georgia","Armenia","Cyprus","Indonesia","Panama"];
 const bimg = m => (window.BUDDY && (BUDDY[m] || BUDDY.happy)) || "";
 const pickN = (arr, n, seed) => { const a = arr.slice(), out = []; let s = seed; while (a.length && out.length < n){ s = hs(s + "x"); out.push(a.splice(s % a.length, 1)[0]); } return out; };
 /* earnPoints: add n bonus points to the career */
@@ -241,8 +151,8 @@ function earnPoints(n){ try { const c = JSON.parse(localStorage.getItem("gg-care
 function makeQuiz(force){
   const c = CITIES[S.city], h = hs("lqk|" + S.step + "|" + S.city + "|" + (S.thiefIdx || 0));
   const kinds = [];
-  const cont = continentOf(c.country);
-  if (cont && !BLOCK_CONT.includes(c.country)) kinds.push("cont");
+  const cont = regionOf(c.country);
+  if (cont && cont !== "Territories") kinds.push("cont");
   if (c.flag) kinds.push("flag");
   if (helloFor(c.country)) kinds.push("hello");
   if (pos(S.city)) kinds.push("far");
@@ -250,34 +160,34 @@ function makeQuiz(force){
   const kind = (force && kinds.includes(force)) ? force : kinds[h % kinds.length];
   const others = Array.from(new Set(CITIES.map(x => x.country))).filter(x => x !== c.country);
   if (kind === "cont"){
-    const wrong = pickN(CONTS.filter(x => x !== cont), 2, h);
-    return {kind, q: `🌍 Which continent is ${c.country} in?`, right: cont, list: pickN(wrong.concat([cont]), 3, h + 5), learn: `${c.country} is in ${cont}.`};
+    const wrong = pickN(CONTS.filter(x => x !== cont && x !== "Territories"), 2, h);
+    return {kind, q: `🗺️ Which region is ${c.the}${c.country} in?`, right: cont, list: pickN(wrong.concat([cont]), 3, h + 5), learn: regionSentence(c.country)};
   }
   if (kind === "flag"){
     const fl = pickN(others.filter(x => CITIES.find(y => y.country === x && y.flag)), 2, h), flagOf = x => CITIES.find(y => y.country === x).flag;
     const right = c.flag, list = pickN(fl.map(flagOf).concat([right]), 3, h + 5);
-    return {kind, big: 1, q: `🚩 Which flag belongs to ${c.country}${c.countryPron ? " (" + c.countryPron + ")" : ""}?`, right, list, learn: `This is the flag of ${c.country}.`};
+    return {kind, big: 1, q: `🚩 Which flag belongs to ${c.the}${c.country}${c.countryPron ? " (" + c.countryPron + ")" : ""}?`, right, list, learn: `This is the flag of ${c.the}${c.country}.`};
   }
   if (kind === "hello"){
-    const hl = helloFor(c.country), pool = Array.from(new Set(Object.values(HELLO).map(x => x.word))).filter(w => w !== hl.word);
-    return {kind, np: 1, q: `👋 How do people say hello in ${c.country}? (They speak ${hl.lang}.)`, right: hl.word, list: pickN(pool, 2, h).concat([hl.word]).sort((a, b) => hs(a + h) - hs(b + h)), learn: `${helloLine(hl)}`};
+    const hl = helloFor(c.country), pool = HELLO_WRONG.filter(w => w !== hl.word);
+    return {kind, np: 1, q: `👋 How do you say hello in ${hl.lang}? (People speak it in ${c.the}${c.country}.)`, right: hl.word, list: pickN(pool, 2, h).concat([hl.word]).sort((a, b) => hs(a + h) - hs(b + h)), learn: `${helloLine(hl)}`};
   }
   // farthest
-  const me = pos(S.city), ds = [];
-  CITIES.forEach((x, i) => { const p = pos(i); if (p && i !== S.city) ds.push({i, d: Math.hypot(p.x - me.x, p.y - me.y)}); });
+  const ds = []; // real miles, not map distance
+  CITIES.forEach((x, i) => { if (i !== S.city) ds.push({i, d: GG_GEO.dist(c.name, x.name)}); });
   ds.sort((a, b) => a.d - b.d);
-  const far = ds.slice(Math.floor(ds.length * .75)).filter(x => x.d > 700), near = ds.slice(0, Math.floor(ds.length * .5));
+  const far = ds.slice(Math.floor(ds.length * .75)).filter(x => x.d > 1000), near = ds.slice(0, Math.floor(ds.length * .5));
   if (!far.length) return null;
   const f = far[h % far.length], n1 = near[(h >>> 4) % near.length], n2 = near[(h >>> 9) % near.length];
   if (n1.i === n2.i || f.d < Math.max(n1.d, n2.d) * 1.5) return null;
-  const nm = x => CITIES[x.i].name + ", " + CITIES[x.i].country;
-  return {kind, q: `📏 Look at the map! Which of these cities is the FARTHEST from ${c.name}?`, right: nm(f), list: pickN([nm(f), nm(n1), nm(n2)], 3, h + 3), learn: `${nm(f)} is the farthest from ${c.name} on the map.`};
+  const nm = x => cityLine(CITIES[x.i]);
+  return {kind, q: `📏 Look at the map! Which of these cities is the FARTHEST from ${c.name}?`, right: nm(f), list: pickN([nm(f), nm(n1), nm(n2)], 3, h + 3), learn: `${nm(f)} is about ${(Math.round(f.d / 100) * 100).toLocaleString("en-US")} miles from ${c.short}.${inBox(CITIES[f.i].country) ? " Places drawn in boxes on the map are really far away!" : ""}`};
 }
 /* showQuiz: show the quiz card and award points */
 function showQuiz(force){
   const q = makeQuiz(force); if (!q) return;
   const o = document.createElement("div"); o.id = "gg-tq"; o.className = "gs";
-  o.innerHTML = `<div class="gs-wrap"><div class="gs-t">🎤 LANDING QUIZ!<small>Right answer = +10 ⭐ and +1 hour ⏱️</small></div><div class="bd-card">${bimg("happy") ? `<img class="bd-pic" src="${bimg("happy")}" alt="">` : "<div class='bd-emo'>🐶</div>"}<div class="bd-bal"><b class="bd-name">Landing quiz!</b><div class="bd-txt" style="min-height:0">${seenTip("quiz") ? "" : `<small style="display:block;margin-bottom:4px">A wrong answer costs nothing, you just learn something new.</small>`}${q.np ? `<span class="gg-w">${E(q.q)}</span>` : E(q.q)}</div>${(q.kind === "far" || q.kind === "cont") ? `<button type="button" class="tqmap" style="margin:6px 0 2px;padding:10px 14px;border-radius:12px;border:3px solid #111;background:#ffd23f;color:#111;font-weight:800;font-size:16px;cursor:pointer">🌍 Open the world map</button>` : ""}<div class="tqw">${q.list.map((x, i) => `<button type="button" class="tqo" data-i="${i}" ${q.big ? 'style="font-size:38px!important;line-height:1.1!important"' : ""}>${E(x)}</button>`).join("")}</div></div></div></div>`;
+  o.innerHTML = `<div class="gs-wrap"><div class="gs-t">🎤 LANDING QUIZ!<small>Right answer = +10 ⭐ and +1 hour ⏱️</small></div><div class="bd-card">${bimg("happy") ? `<img class="bd-pic" src="${bimg("happy")}" alt="">` : "<div class='bd-emo'>🐶</div>"}<div class="bd-bal"><b class="bd-name">Landing quiz!</b><div class="bd-txt" style="min-height:0">${seenTip("quiz") ? "" : `<small style="display:block;margin-bottom:4px">A wrong answer costs nothing, you just learn something new.</small>`}${q.np ? `<span class="gg-w">${E(q.q)}</span>` : E(q.q)}</div>${(q.kind === "far" || q.kind === "cont") ? `<button type="button" class="tqmap" style="margin:6px 0 2px;padding:10px 14px;border-radius:12px;border:3px solid #111;background:#ffd23f;color:#111;font-weight:800;font-size:16px;cursor:pointer">🗺️ Open the US map</button>` : ""}<div class="tqw">${q.list.map((x, i) => `<button type="button" class="tqo" data-i="${i}" ${q.big ? 'style="font-size:38px!important;line-height:1.1!important"' : ""}>${E(x)}</button>`).join("")}</div></div></div></div>`;
   document.body.appendChild(o); markTip("quiz");
   const mb = o.querySelector(".tqmap");
   if (mb) mb.onclick = () => {
@@ -345,28 +255,28 @@ if (typeof doFly === "function"){
 }
 
 /* ---------- Field Notebook ---------- */
-/* infoFor: facts shown in the Field Notebook for a country */
+/* infoFor: facts shown in the Field Notebook for a state or territory */
 function infoFor(country){
-  const c = CITIES.find(x => x.country === country); if (!c) return null;
-  const info = (window.__ggInfo && window.__ggInfo(country)) || {}, hl = helloFor(country);
-  return {c, cur: info.cur || "", lang: info.lang || "", hello: hl, cont: continentOf(country)};
+  const all = CITIES.filter(x => x.country === country), c = all.find(x => x.capital) || all[0]; if (!c) return null;
+  const hl = helloFor(country);
+  return {c, st: US.states[country], hello: hl, cont: regionOf(country)};
 }
 /* openNotebook: the Field Notebook screen */
 function openNotebook(){
   if ($("#gg-nb")) return;
   const vis = load().visited || {};
-  let tab = CONTS[1], sel = null;
+  let tab = CONTS[0], sel = null;
   const o = document.createElement("div"); o.id = "gg-nb";
   o.style.cssText = "position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px";
   document.body.appendChild(o);
   const total = Object.keys(vis).length;
   function draw(){
-    const countries = Array.from(new Set(CITIES.map(x => x.country))).filter(x => continentOf(x) === tab).sort();
+    const countries = Array.from(new Set(CITIES.map(x => x.country))).filter(x => regionOf(x) === tab).sort();
     const got = countries.filter(x => vis[x]).length;
     let h = `<div style="background:#fffbe9;border:4px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111;max-width:520px;width:100%;padding:14px;color:#111;font:700 16px/1.35 var(--bd,sans-serif)">`;
-    h += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${bimg("happy") ? `<img src="${bimg("happy")}" alt="" style="width:56px;height:auto;image-rendering:pixelated">` : "🐶"}<div><h2 style="margin:0">📒 Field Notebook</h2><div style="font-size:14px">Countries visited so far: <b>${total}</b>. Tap a flag to read your notes. ❔ means a country you haven't visited yet.</div></div></div>`;
+    h += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${bimg("happy") ? `<img src="${bimg("happy")}" alt="" style="width:56px;height:auto;image-rendering:pixelated">` : "🐶"}<div><h2 style="margin:0">📒 Field Notebook</h2><div style="font-size:14px">States and territories visited so far: <b>${total}</b> of ${Object.keys(US.states).length}. Tap a flag to read your notes. ❔ means a place you haven't visited yet.</div></div></div>`;
     h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">` + CONTS.map(c => `<button type="button" class="lrn-tab" data-c="${E(c)}" style="border:3px solid #111;border-radius:10px;padding:6px 8px;font:800 13px var(--bd,sans-serif);background:${c === tab ? "#ffd23f" : "#fff"};cursor:pointer">${CEMO[c]} ${E(c)}</button>`).join("") + `</div>`;
-    h += `<div style="font-size:14px;margin-bottom:6px">${CEMO[tab]} <b>${E(tab)}</b>: ${got} of ${countries.length} countries${tierOf(got) >= 0 ? " · " + TIERS[tierOf(got)][2] + " " + TIERS[tierOf(got)][1] : ""}</div>`;
+    h += `<div style="font-size:14px;margin-bottom:6px">${CEMO[tab]} <b>${E(tab)}</b>: ${got} of ${countries.length}${tierOf(got, tab) >= 0 ? " · " + regionTiers(tab)[tierOf(got, tab)][2] + " " + regionTiers(tab)[tierOf(got, tab)][1] : ""}</div>`;
     h += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px">` + countries.map(x => {
       const ci = CITIES.find(y => y.country === x);
       return vis[x] ? `<button type="button" class="lrn-c" data-k="${E(x)}" aria-label="${E(x)}" style="border:3px solid ${sel === x ? "#e63b2e" : "#111"};border-radius:10px;background:#fff;font-size:30px;padding:4px 0;cursor:pointer">${ci.flag || "🏳️"}</button>` : `<div aria-label="Not visited yet" style="border:3px dashed #999;border-radius:10px;background:#eee;font-size:26px;padding:6px 0;text-align:center;opacity:.6">❔</div>`;
@@ -376,9 +286,11 @@ function openNotebook(){
       if (f){
         h += `<div style="margin-top:10px;padding:10px;border:3px solid #111;border-radius:12px;background:#fff">` +
           `<div style="font-size:40px;line-height:1">${f.c.flag || ""}</div><div style="font-size:20px"><b>${E(sel)}</b>${f.c.countryPron ? ` <small>(${E(f.c.countryPron)})</small>` : ""}</div>` +
-          `<div>🏙️ City: <b>${E(f.c.name)}</b>${f.c.pron ? ` <small>(${E(f.c.pron)})</small>` : ""}</div>` +
-          `<div>${CEMO[f.cont] || "🌍"} Continent: <b>${E(f.cont || "")}</b></div>` +
-          (f.cur ? `<div>💰 Money: <b>${E(f.cur)}</b></div>` : "") + (f.lang ? `<div>🗣️ Language: <b>${E(f.lang)}</b></div>` : "") +
+          (f.st.type === "DC" ? "" : `<div>🏛️ Capital: <b>${E(f.st.capital)}</b></div>`) +
+          `<div>${CEMO[f.cont]} Region: <b>${E(f.cont)}</b></div>` +
+          `<div>⭐ Nickname: <b>${E(f.st.nick)}</b></div>` +
+          `<div>🐦 Bird: <b>${E(f.st.bird)}</b></div><div>🌸 Flower: <b>${E(f.st.flower)}</b></div>` +
+          `<div>📜 Joined: <b>${E(f.st.joined)}</b></div>` +
           (f.hello ? `<div>👋 Hello: <b>${E(helloLine(f.hello))}</b></div>` : "") +
           (f.c.facts && f.c.facts[0] ? `<div style="margin-top:4px">💡 ${E(f.c.facts[0])}</div>` : "") + `</div>`;
       }
@@ -404,14 +316,14 @@ if (op){
     return r;
   };
 }
-/* badgeSection: the continent explorer badges block for the badges panel */
+/* badgeSection: the region explorer badges block for the badges panel */
 function badgeSection(){
   const o = $("#gp-ov"); if (!o || o.querySelector(".lrn-sec")) return;
   const close = o.querySelector("#gp-close"); if (!close) return;
   const v = load().visited || {}, cc = contCounts(v);
   const sec = document.createElement("div"); sec.className = "lrn-sec";
-  sec.innerHTML = `<h3 style="margin:10px 0 4px">Continent explorer badges</h3><div style="font-size:14px;margin-bottom:4px">Visit 3 countries for 🧭 Explorer, 6 for ⭐ Expert, 12 for 🏆 Master.</div>` +
-    CONTS.map(c => { const t = tierOf(cc[c]), nx = TIERS[t + 1]; return `<div style="margin:3px 0;opacity:${t >= 0 ? 1 : .6}">${CEMO[c]} <b>${E(c)}</b>: ${cc[c]} countries ${t >= 0 ? "· " + TIERS[t][2] + " <b>" + TIERS[t][1] + "</b>" : ""}${nx ? ` <small>(${nx[0] - cc[c]} more for ${nx[1]})</small>` : ""}</div>`; }).join("") +
+  sec.innerHTML = `<h3 style="margin:10px 0 4px">Region explorer badges</h3><div style="font-size:14px;margin-bottom:4px">Visit 3 places in a region for 🧭 Explorer, 5 for ⭐ Expert, 9 for 🏆 Master. (Territories: 1, 3 and 5.)</div>` +
+    CONTS.map(c => { const TIERS = regionTiers(c), t = tierOf(cc[c], c), nx = TIERS[t + 1]; return `<div style="margin:3px 0;opacity:${t >= 0 ? 1 : .6}">${CEMO[c]} <b>${E(c)}</b>: ${cc[c]} visited ${t >= 0 ? "· " + TIERS[t][2] + " <b>" + TIERS[t][1] + "</b>" : ""}${nx ? ` <small>(${nx[0] - cc[c]} more for ${nx[1]})</small>` : ""}</div>`; }).join("") +
     `<button type="button" class="btn alt" id="lrn-nb2" style="margin-top:8px;width:100%">📒 Open my Field Notebook</button>`;
   close.parentNode.insertBefore(sec, close);
   sec.querySelector("#lrn-nb2").onclick = openNotebook;

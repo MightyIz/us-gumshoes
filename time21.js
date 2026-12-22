@@ -9,7 +9,7 @@
  * @gotcha   The clock counts real time in tick(), ignoring gaps over 1.5s (so a paused/backgrounded tab does not drain it).
  * @gotcha   stopsFor(): for games under 20 minutes the arrest reserve is 35% of the time instead of 5 minutes.
  * ============================================================ */
-/* Global Gumshoes v1.228 — Play by time. Pick 5/10/20/30/45/60/90 minutes in the Crime Center: the case gets as many
+/* US Gumshoes v1.228 — Play by time. Pick 5/10/20/30/45/60/90 minutes in the Crime Center: the case gets as many
    stops as fit (about 7 min per stop at Rookie, 8.5 Detective, 10 Chief, plus 5 min for the arrest), short games
    give a bit more clue, and a real countdown clock runs from "Take the case". Pause button, Buddy warnings,
    and the thief escapes if time runs out. Clock state lives in S.timer so it is saved with the game. */

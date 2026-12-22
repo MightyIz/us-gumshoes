@@ -1,0 +1,33 @@
+US GUMSHOES - ARCHITECTURE ADDENDUM v1.065 (2026-12-21 19:33 MST, game v1.001)
+Replaces v1.064, which listed the world content that still had to be swapped. That swap is done.
+
+HOW THE TWO GAMES RELATE
+- US Gumshoes is a separate game. It started as a copy of Global Gumshoes v1.231 and does not load anything from it.
+- An engine fix in one game does not reach the other by itself. Copy it over on purpose and note it in both changelogs.
+- Older engine notes are the world game's addenda (up to v1.063) in Drive.
+
+HOW THE ENGINE SEES A STATE
+- The engine still says "country" in its code. In this game c.country holds the state or territory name.
+- c.name is unique ("Portland, ME"). c.short is the plain name ("Portland"). cityLine(c) gives "Portland, Maine".
+- Regions (Northeast, Midwest, South, West, Territories) take the place of continents.
+
+WHERE THE CONTENT IS
+- Google Sheet -> data/sheet.json -> us-data.js. tools/README.md has the steps. Never edit us-data.js or us-map.js by hand.
+- tools/authored.mjs: what the sheet does not hold. Tours, some sound-it-out spellings, sentences that replace short fact labels, and smoother treasure names.
+- us-data.js (window.US): cities, places, facts, treasures, tours, airports, state leaders and Buddy facts.
+- us-map.js (US_MAP): the state map, neighbors, and the boxes for Alaska, Hawaii and the territories.
+- us-flags.js: flag pictures. flags20.js swaps them in, because most phones have no state flag emoji.
+- us-art.js (US_ART): state skylines and postcards.
+- themes20.js: case themes and motives. chief20.js: the Chief's opening lines.
+
+RULES THAT KEEP CASES FAIR
+- A route never uses the same state twice, and the airport offers four different states. So a flag or capital clue has one answer. States that share the bird or flower are left out too, except on small tours where there are not enough other states.
+- After an escape, the new trail also goes to new states when it can.
+- If no flight fits in the hours left, the airport shows "Tell the Chief time is up". Before this a case could get stuck.
+
+SAVES
+- Every saved key that starts with "gg" is stored as "us-gg...", so this game and the world game never mix their saves.
+- Drive saves go to the same folder as the world game but are named "US Detective Save", and a save from the other game is refused.
+
+REMOVED
+- icons20.js to icons23.js and govt-data.json (world content only). They are still in the GitHub history.

@@ -3,7 +3,7 @@
  * @added    v1.143  (comments added 2026-12-21, no code changes)
  * @purpose  Chief Pennywhistle: the opening phone-call boss screen and a reusable portrait.
  * @depends  globals: bossScreen, end (game functions), S, UI
- * @hooks    wraps bossScreen (opening call) and end (end-of-case screen)
+ * @hooks    wraps bossScreen (opening call, with a US-themed first line from INTRO) and end (end-of-case screen)
  * @exposes  window.GG_CHIEF_FULL (full-body PNG data: URL), window.ggChiefSVG(size) (portrait markup)
  * @gotcha   Used by call20.js (phone overlay portrait) and cutscenes20.js (chiefPic uses GG_CHIEF_FULL).
  * @gotcha   The file is mostly one very long base64 string; only the last ~25 lines are code.
@@ -19,13 +19,15 @@
   var css=document.createElement("style");
   css.textContent=".cp-call{display:flex;align-items:center;gap:12px;background:#10223f;color:#fff;border:3px solid #1a1208;border-radius:16px;box-shadow:4px 4px 0 #1a1208;padding:12px;margin:4px 0 10px}.cp-call .cp-face{position:relative;flex:none}.cp-call .cp-face:before,.cp-call .cp-face:after{content:'';position:absolute;inset:-6px;border:3px solid #6ee7a0;border-radius:50%;opacity:0;animation:cp-ring 1.6s infinite}.cp-call .cp-face:after{animation-delay:.8s}@keyframes cp-ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}.cp-call small{display:block;color:#9fb6e0;font-weight:700;letter-spacing:.04em}.cp-call b{font-size:20px}.cp-call .cp-st{color:#6ee7a0;font-weight:800;font-size:13px}.cp-h1{display:inline-block;transform-origin:50% 60%;animation:cp-shake .5s ease-in-out 8}@keyframes cp-shake{0%,100%{transform:rotate(0)}10%{transform:rotate(-6deg) translateX(-3px)}20%{transform:rotate(6deg) translateX(3px)}30%{transform:rotate(-5deg) translateX(-3px)}40%{transform:rotate(5deg) translateX(3px)}50%{transform:rotate(-3deg)}60%{transform:rotate(3deg)}70%,90%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){.cp-h1{animation:none}}.cp-sign{text-align:right;font-style:italic}";
   document.head.appendChild(css);
+  /* INTRO: what the Chief says first, picked by the case so it stays the same when the screen is drawn again */
+  var INTRO=["We have a case, and it could take you from sea to shining sea!","Lace up your gumshoes. A thief is on the run somewhere in the fifty states or the territories!","I have the big US map on my wall and a red pin in my hand. We have a case!","Pack your bag, a snack for Buddy and a good pair of road trip socks. We have a case!","Somebody is out there swiping America's treasures, and I need my best detective on it!","From the mountains to the prairies to the beaches, we have to find this thief!"];
   var _b=bossScreen;
   bossScreen=function(){
     var h=_b.apply(this,arguments);
     try{
       var hdr='<h1 class="cp-h1" style="margin-top:4px">📞 Incoming Call!</h1><div class="cp-call"><div class="cp-face">'+portrait(110)+'</div><div><small>HEADQUARTERS</small><b>Chief Pennywhistle</b><div class="cp-st">● Connected</div></div></div>';
       h=h.replace(/<h1[^>]*>📞 Call from Headquarters<\/h1>/,hdr);
-      h=h.replace("Detective "+esc(UI.name)+", we have a case.","Detective "+esc(UI.name)+", it's Chief Pennywhistle. We have a case.");
+      h=h.replace("Detective "+esc(UI.name)+", we have a case.","Detective "+esc(UI.name)+", it's Chief Pennywhistle. "+INTRO[(S.city+S.thiefIdx)%INTRO.length]);
       h=h.replace("Good luck.</p>","Good luck.</p><p class=\"cp-sign\">— Chief P. (and don't forget your whistle!)</p>");
     }catch(e){}
     return h;

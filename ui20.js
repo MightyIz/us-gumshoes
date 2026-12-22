@@ -1,7 +1,7 @@
 /* ============================================================
  * @file     ui20.js
  * @added    v1.171-v1.183 (live file)  (comments added 2026-12-21, no code changes)
- * @purpose  UI upgrades in one file: bigger text-size button, 'Case Score' top-bar chip, lifetime score in the Save menu, 'case trail' pin on the world map, Buddy's own briefing screen, Buddy's pointing hand, an in-game confirm (ggAsk) and warrant request (ccWarrant), and a solid header band.
+ * @purpose  UI upgrades in one file: bigger text-size button, 'Case Score' top-bar chip, lifetime score in the Save menu, 'case trail' pin on the US map, Buddy's own briefing screen, Buddy's pointing hand, an in-game confirm (ggAsk) and warrant request (ccWarrant), and a solid header band.
  * @depends  globals: S, UI, career(), statsBar, doFly, openMap, go, handTarget, ggBuddy, render; localStorage 'gg-career'
  * @hooks    wraps statsBar, doFly, openMap, go, ggBuddy, handTarget (each with the _x = fn pattern)
  * @exposes  window.ggAsk(msg, yes, yesLabel, noLabel), window.ccWarrant(i), window.ggBuddy (wrapped)
@@ -47,7 +47,7 @@ if (typeof statsBar === "function"){
       if (S && S._bonus0 == null) S._bonus0 = career().bonus || 0;
       const sc = caseScore(), up = lastScore !== null && sc > lastScore; lastScore = sc;
       const i = h.indexOf("</span><span>"); if (i < 0) return h;
-      if (S && S.begun && window.__ggBuddyOnce) window.__ggBuddyOnce("score", "Look up top, partner! That's your Case Score. You earn points for finding the right cities, visiting new countries, and answering quizzes. Solve the case for a big bonus!", "excited");
+      if (S && S.begun && window.__ggBuddyOnce) window.__ggBuddyOnce("score", "Look up top, partner! That's your Case Score. You earn points for finding the right cities, visiting new states, and answering quizzes. Solve the case for a big bonus!", "excited");
       return h.slice(0, i) + `</span><span class="cscore${up ? " pop" : ""}" aria-label="Case score ${sc}">${STAR} Case Score <b>${sc}</b></span></div>`;
     } catch (e) { return h; }
   };
@@ -64,7 +64,7 @@ new MutationObserver(() => {
   } catch (e) {}
 }).observe(document.body, {childList: true, subtree: true});
 
-/* v1.173: lifetime score in the Save menu + "case trail" on the world map */
+/* v1.173: lifetime score in the Save menu + "case trail" on the US map */
 /* lifetime: all points ever (career points + bonus) */
 function lifetime(){ const c = career(); return (c.points || 0) + (c.bonus || 0); }
 /* trailOf: the cities visited this case, in order, for the map trail */
@@ -79,7 +79,7 @@ if (typeof doFly === "function"){
     const r = _df2.apply(this, arguments);
     try {
       const t = trailOf(); if (S && S.city != null && t[t.length - 1] !== S.city) t.push(S.city);
-      if (t.length >= 2 && window.__ggBuddyOnce) window.__ggBuddyOnce("trail", "Tip, partner! Open the 🌍 map and tap the 📍 button. It shows your trail: numbers 1, 2, 3 mark every city we have been to, in order.", "happy");
+      if (t.length >= 2 && window.__ggBuddyOnce) window.__ggBuddyOnce("trail", "Tip, partner! Open the 🗺️ map and tap the 📍 button. It shows your trail: numbers 1, 2, 3 mark every city we have been to, in order.", "happy");
       if (typeof drawTrail === "function") drawTrail();
     } catch (e) {}
     return r;
@@ -96,10 +96,10 @@ new MutationObserver(() => {
     first.insertAdjacentElement("beforebegin", d);
   } catch (e) {}
 }).observe(document.body, {childList: true, subtree: true});
-/* World map: 📍 trail button */
+/* US map: 📍 trail button */
 let trailOn = false;
 const NS3 = "http://www.w3.org/2000/svg";
-/* drawTrail: draw the visited-city trail on the world map SVG */
+/* drawTrail: draw the visited-city trail on the US map SVG */
 function drawTrail(){
   const svg = document.getElementById("gm-svg"); if (!svg) return;
   let g = svg.querySelector("#gm-trail"); if (g) g.remove();
@@ -194,7 +194,7 @@ if (typeof go === "function"){
 
 /* v1.178: when Buddy talks, the bouncing hand points at what he is talking about (and is hidden if there is nothing to point at) */
 const POINT = [
-  [/back of the postcard|where this country is on the map/i, ".pc-globe"],
+  [/back of the postcard|where this state is on the map/i, ".pc-globe"],
   [/magnifying glass shows up|Detective trick/i, ".pc-front"],
   [/Someone saw something/i, ".pl-face"],
   [/This is the Crime Computer/i, ".sus-th"],
@@ -203,7 +203,7 @@ const POINT = [
   [/Crime Computer|Suspects|warrant/i, "#tb-sus"],
   [/notes button|notepad|clue notes/i, "#tb-note"],
   [/Field Notebook|passport/i, "#tb-pass"],
-  [/🌍 map|world map|📍/i, '[onclick*="openMap"]'],
+  [/🗺️ map|US map|📍/i, '[onclick*="openMap"]'],
   [/flag/i, '[onclick*="openFlags"]'],
   [/Places|visit the places|search in this city/i, "#tb-loc"]
 ];

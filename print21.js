@@ -1,34 +1,41 @@
 /* ============================================================
  * @file     print21.js
  * @added    v1.227 (flight pack v1.229)  (comments added 2026-12-21, no code changes)
- * @purpose  Printables hub with 5 sections (This case / Rewards / Games / Events / Tools): rank certificates, badge stickers, passport visa pages, Wall of Fame, wanted posters, flag coloring, mystery country cards, bingo, match-up cards, government sort, cold cases, party kit, road trip pack, Flight Simulator pack.
+ * @purpose  Printables hub with 5 sections (This case / Rewards / Games / Events / Tools): rank certificates, badge stickers, passport visa pages, Wall of Fame, wanted posters, flag coloring, mystery state cards, bingo, match-up cards, region sort, cold cases, party kit, road trip pack, Flight Simulator pack.
  * @depends  window.ggTrophy (trophy20.js: addPrintable and H canvas helpers); CITIES, SUSPECTS, TREASURES, BUDDY_FACTS, GG_GOVT, ggFlagURL, ggSimAirport
  * @hooks    registers each printable through ggTrophy.addPrintable (P)
  * @exposes  window.ggPrint21 = {pool, coldCase, makers}
  * @gotcha   Stops silently if trophy20.js did not load (first line returns).
- * @gotcha   pool(scope, n, setNo) picks countries deterministically from a seed, so 'Set 1..5' always gives the same cards.
+ * @gotcha   pool(scope, n, setNo) picks states deterministically from a seed, so 'Set 1..5' always gives the same cards.
  * @gotcha   Flag line-art and the flag images come from window.ggFlagURL (flags20.js); without it flagImg resolves to null and flags are skipped.
  * ============================================================ */
-/* Global Gumshoes v1.227 — Printables hub: 5 sections (This case / Rewards / Games / Events / Tools).
+/* US Gumshoes, from the world game v1.227 — Printables hub: 5 sections (This case / Rewards / Games / Events / Tools).
    Adds: rank certificates, badge stickers, passport visa pages, Wall of Fame, wanted posters, flag coloring,
-   mystery country cards, bingo, match-up cards, government sort, cold cases, party kit, road trip pack.
+   mystery state cards, bingo, match-up cards, region sort, cold cases, party kit, road trip pack.
    Every page is drawn on a canvas (1700x2200), so no emoji are needed (works on Windows too). */
 (function(){
 "use strict";
 var T = window.ggTrophy; if (!T || !T.addPrintable || !T.H) return;
 var H = T.H, W = H.W, HT = H.H, HEAD = H.HEAD, BODY = H.BODY, SCRIPT = H.SCRIPT, mk = H.mk, rr = H.rr, fit = H.fit;
 /* CONTS / colour constants shared by all pages */
-var CONTS = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
+var CONTS = REGIONS;
 var NAVY = "#1f2f66", GOLD = "#d9a21b", RED = "#c23a3a", INK = "#3a2f1a";
 
 /* NOTE: helpers return plain data or Promises of images; drawing is on 2D canvases */
 /* ---------- helpers ---------- */
-function cities(){ return (typeof CITIES !== "undefined") ? CITIES : []; }
-function cityOf(country){ var r = null; cities().forEach(function(c){ if (c.country === country) r = c; }); return r; }
+/* cities: ONE entry per state or territory (not per city): its capital as the name, plus the state's flag, facts and people. .city = the matching CITIES entry */
+var REPS = null;
+function cities(){
+  if (!REPS) REPS = Object.keys(US.states).map(function(n){
+    var st = US.states[n], all = CITIES.filter(function(c){ return c.country === n; }), cap = all.filter(function(c){ return c.capital; })[0], c = cap || all[0];
+    return {country: n, the: c.the, countryPron: c.countryPron, flag: c.flag, pop: c.pop, facts: c.facts, places: c.places, name: cap ? cap.short : st.capital, pron: cap ? cap.pron : "", city: c, st: st};
+  });
+  return REPS;
+}
 function seedOf(s){ return H.hstr(String(s)); }
 function shuffle(a, seed){ var r = H.rng(seed), b = a.slice(); for (var i = b.length - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
-function cont(c){ try { return continentOf(c.country); } catch (e) { return null; } }
-function code(c){ var f = c.flag || ""; if (f.length < 4) return ""; return String.fromCharCode(f.charCodeAt(1) - 0xDDE6 + 65, f.charCodeAt(3) - 0xDDE6 + 65); }
+function cont(c){ return c.st.region; }
+function code(c){ return ggFlagCode(c.flag); }
 var flagCache = {};
 function flagImg(c){
   var k = code(c); if (!k || !window.ggFlagURL) return Promise.resolve(null);
@@ -36,10 +43,10 @@ function flagImg(c){
   return flagCache[k];
 }
 function allFlags(list){ return Promise.all(list.map(flagImg)); }
-function gv(c){ var G = window.GG_GOVT || {}, g = (G.countries || {})[c.country] || {}, l = (G.leaders || {})[c.country] || {}, t = (G.types || {})[g.t] || {};
-  return {g: g, type: t.n || "", def: t.d || "", tkey: g.t || "", hs: g.hs || "", hg: g.hg || "", leg: g.leg || "", hsName: l.hs ? l.hs[0] : "", hgName: l.hg ? l.hg[0] : ""}; }
+function gv(c){ var g = US.govt[c.country], t = GG_GOVT.types[g.type], now = g.next && new Date().toISOString().slice(0, 10) >= g.next[2] ? g.next : g.leader;
+  return {type: t.n, hs: g.title, hsName: now[0]}; }
 function popTxt(n){ if (!n) return ""; if (n >= 1e6) return (Math.round(n / 1e5) / 10) + " million people"; return Math.round(n / 1000) + " thousand people"; }
-function stem(c){ var s = c.country.replace(/^the /i, ""); return s.length > 5 ? s.slice(0, 5) : s; }
+function stem(c){ var s = c.country.replace(/^(North|South|West|New|U\.S\.|American|Northern|District of) /, ""); return s.length > 5 ? s.slice(0, 5) : s; }
 function hide(t, c){
   t = String(t || ""); var names = [c.country, c.name, (c.countryPron || "")].filter(Boolean);
   names.forEach(function(n){ t = t.split(n).join("___"); });
@@ -69,35 +76,35 @@ function page(title, sub, lg){ var cv = mk(), x = cv.getContext("2d"); H.head(x,
 function cut(x, a, b, w, h, r){ x.save(); x.setLineDash([14, 12]); x.lineWidth = 3; x.strokeStyle = "#777"; rr(x, a, b, w, h, r || 18); x.stroke(); x.restore(); }
 function footer(x, t){ x.font = "italic 30px " + BODY; x.fillStyle = "#8a7a50"; x.textAlign = "center"; x.fillText(t, W / 2, HT - 95); }
 
-/* scope choices: where do the countries come from? */
-/* SETS / SCOPE: the choices shown in the print dialog (which set, and where countries come from) */
+/* scope choices: where do the states come from? */
+/* SETS / SCOPE: the choices shown in the print dialog (which set, and where the states come from) */
 var SETS = [["1", "Set 1"], ["2", "Set 2"], ["3", "Set 3"], ["4", "Set 4"], ["5", "Set 5"]];
-var SCOPE = [["world", "Whole world (mixed)"], ["visited", "Countries I have visited"]].concat(CONTS.map(function(c){ return [c, c]; }));
-/* pool: n countries for a scope, chosen deterministically from a seed */
+var SCOPE = [["all", "Whole USA (mixed)"], ["visited", "Places I have visited"]].concat(CONTS.map(function(c){ return [c, c]; }));
+/* pool: n states for a scope, chosen deterministically from a seed */
 function pool(scope, n, setNo){
   var all = cities().filter(function(c){ return c.country; }), seed = seedOf("p|" + scope + "|" + setNo), list;
   if (scope === "visited"){ var v = {}; H.visited().forEach(function(k){ v[k] = 1; }); list = all.filter(function(c){ return v[c.country]; }); }
-  else if (scope === "world") list = all;
+  else if (scope === "all") list = all;
   else list = all.filter(function(c){ return cont(c) === scope; });
   list = shuffle(list, seed);
   if (list.length < n){ var have = {}; list.forEach(function(c){ have[c.country] = 1; }); list = list.concat(shuffle(all.filter(function(c){ return !have[c.country]; }), seed + 1)); }
   return list.slice(0, n);
 }
-/* members: every country in a scope */
+/* members: every state in a scope */
 function members(scope){
   var all = cities().filter(function(c){ return c.country; });
   if (scope === "visited"){ var v = {}; H.visited().forEach(function(k){ v[k] = 1; }); return sorted(all.filter(function(c){ return v[c.country]; })); }
-  if (scope === "world") return sorted(all);
+  if (scope === "all") return sorted(all);
   return sorted(all.filter(function(c){ return cont(c) === scope; }));
 }
-function scopeLabel(scope){ return scope === "world" ? "World" : scope === "visited" ? "My countries" : scope; }
+function scopeLabel(scope){ return scope === "all" ? "Whole USA" : scope === "visited" ? "My places" : scope; }
 function sorted(list){ return list.slice().sort(function(a, b){ return a.country < b.country ? -1 : 1; }); }
 
 /* ---------- 1. Rank certificates ---------- */
 /* certPage: one rank certificate page */
 function certPage(rk, n, nm){
   var cv = mk(), x = cv.getContext("2d"); H.paper(x); H.frame(x, NAVY, GOLD);
-  H.ctr(x, "GLOBAL GUMSHOES", 300, 1200, 90, HEAD, RED);
+  H.ctr(x, "US GUMSHOES", 300, 1200, 90, HEAD, RED);
   H.ctr(x, "CERTIFICATE OF PROMOTION", 470, 1400, 130, HEAD, NAVY);
   H.ctr(x, "This is to certify that", 650, 1300, 56, BODY, INK, "italic");
   H.ctr(x, nm, 830, 1300, 190, SCRIPT, NAVY);
@@ -105,7 +112,7 @@ function certPage(rk, n, nm){
   H.ctr(x, "has been promoted to the rank of", 1000, 1300, 56, BODY, INK, "italic");
   H.ctr(x, rk[1].toUpperCase(), 1220, 1350, 210, HEAD, GOLD);
   x.lineWidth = 6; x.strokeStyle = NAVY; x.strokeText(rk[1].toUpperCase(), W / 2, 1220);
-  H.ctr(x, n > 0 ? "for solving " + n + " case" + (n === 1 ? "" : "s") + " and keeping the world safe" : "for joining the team and keeping the world safe", 1340, 1350, 52, BODY, INK);
+  H.ctr(x, n > 0 ? "for solving " + n + " case" + (n === 1 ? "" : "s") + " and keeping America's treasures safe" : "for joining the team and keeping America's treasures safe", 1340, 1350, 52, BODY, INK);
   H.seal(x, 450, 1700, 120);
   x.font = "34px " + BODY; x.fillStyle = "#8a7a50"; x.textAlign = "left"; x.fillText("Signed", 850, 1790); x.fillStyle = NAVY; x.fillRect(850, 1740, 650, 4);
   x.font = "76px " + SCRIPT; x.fillStyle = NAVY; x.fillText("Chief Pennywhistle", 870, 1725);
@@ -129,11 +136,11 @@ function badgeDisc(x, cx, cy, r, top, mid, bot, col){
 }
 /* badgeList: all badges to print (ranks, badges, tiers) */
 function badgeList(){
-  var out = [], R = H.RANKS, B = H.BADGES, TI = H.TIERS;
+  var out = [], R = H.RANKS, B = H.BADGES;
   var tc = [["#8c5a2b", "#5e3a17", "#f0c590"], ["#7a8794", "#4d5964", "#e8eef4"], ["#c89012", "#8a5f0a", "#fff3b8"]];
   R.forEach(function(r){ out.push(["RANK", r[1].toUpperCase(), r[0] + "+ cases", ["#1f2f66", "#0b1740", "#e6b422"]]); });
   B.forEach(function(b, i){ out.push(["POINTS", b[1].toUpperCase(), b[0] + " pts", tc[Math.min(2, Math.floor(i / 2))]]); });
-  H.CONTS.forEach(function(c){ TI.forEach(function(t, i){ out.push([t[1].toUpperCase(), c[0].toUpperCase(), t[0] + "+ countries", tc[i]]); }); });
+  H.CONTS.forEach(function(c){ regionTiers(c[0]).forEach(function(t, i){ out.push([t[1].toUpperCase(), c[0].toUpperCase(), t[0] + "+ visited", tc[i]]); }); });
   return out;
 }
 function makeBadges(){
@@ -164,8 +171,8 @@ function makeVisas(o){
         x.font = "italic 34px " + BODY; x.fillStyle = "#8a7a50"; x.textAlign = "center"; x.fillText("(" + (c.countryPron || "") + ")", x0 + w / 2, y0 + 392);
         x.textAlign = "left"; x.font = "bold 34px " + BODY; x.fillStyle = NAVY;
         x.fillText("Capital: " + c.name + (c.pron ? "  (" + c.pron + ")" : ""), x0 + 40, y0 + 450, w - 80);
-        x.fillText("Government: " + g.type, x0 + 40, y0 + 498, w - 80);
-        x.fillText("Head of state: " + (g.hsName || (g.hs ? g.hs.replace(/ \(.*/, "") : "")), x0 + 40, y0 + 546, w - 80);
+        x.fillText("Nickname: " + c.st.nick.split(" / ")[0], x0 + 40, y0 + 498, w - 80);
+        x.fillText(g.hs + ": " + g.hsName, x0 + 40, y0 + 546, w - 80);
         x.fillStyle = "#e9eefc"; rr(x, x0 + 30, y0 + 575, w - 60, 150, 14); x.fill();
         paragraph(x, "Buddy says: " + buddyFact(c, false), x0 + 48, y0 + 616, w - 96, 28, INK, 36, 4);
         x.setLineDash([16, 12]); x.lineWidth = 4; x.strokeStyle = "#b9a870"; rr(x, x0 + w - 270, y0 + h - 118, 240, 90, 12); x.stroke(); x.setLineDash([]);
@@ -192,7 +199,7 @@ function makeWall(){
   H.ctr(x, "BADGES", 1760, 1200, 70, HEAD, GOLD);
   var b = H.BADGES, got = b.filter(function(q){ return tot >= q[0]; });
   H.ctr(x, got.length ? got.map(function(q){ return q[1]; }).join("  ·  ") : "Your first badge is waiting!", 1840, 1300, 44, BODY, INK);
-  var cc = {}; H.visited().forEach(function(k){ try { var ct = continentOf(k); if (ct) cc[ct] = (cc[ct] || 0) + 1; } catch (e) {} });
+  var cc = {}; H.visited().forEach(function(k){ try { var ct = regionOf(k); if (ct) cc[ct] = (cc[ct] || 0) + 1; } catch (e) {} });
   H.ctr(x, H.CONTS.map(function(q){ return q[0] + " " + (cc[q[0]] || 0); }).join("  ·  "), 1930, 1300, 38, BODY, "#6a6350");
   H.ctr(x, "Hang me on the wall!", 2040, 800, 40, BODY, "#8a7a50", "italic");
   return Promise.resolve(toUrls([cv]));
@@ -243,7 +250,7 @@ function lineArt(im){
   x.putImageData(out, 0, 0); return {c: c, x0: (w - dw) / 2, y0: (h - dh) / 2, w: dw, h: dh};
 }
 function makeColoring(o){
-  var list = o.scope === "world" ? sorted(pool("world", 30, +o.set)) : members(o.scope);
+  var list = o.scope === "all" ? sorted(pool("all", 30, +o.set)) : members(o.scope);
   if (!list.length) return Promise.resolve([]);
   return Promise.all([logo(), allFlags(list)]).then(function(r){
     var lg = r[0], fl = r[1], cvs = [];
@@ -260,19 +267,19 @@ function makeColoring(o){
   });
 }
 
-/* ---------- 7. Mystery country cards ---------- */
+/* ---------- 7. Mystery state cards ---------- */
 function makeMystery(o){
   var list = pool(o.scope, 18, +o.set); if (!list.length) return Promise.resolve([]);
   return logo().then(function(lg){
     var cvs = [], keyRows = [];
     for (var p = 0; p * 9 < list.length; p++){
-      var a = page("MYSTERY COUNTRY CARDS", "Cut out the cards. Read the clues, guess the country, then check the answer page!", lg), x = a[1];
-      for (var i = 0; i < 9; i++){ var k = p * 9 + i, c = list[k]; if (!c) break; var g = gv(c), x0 = 95 + (i % 3) * 505, y0 = 360 + Math.floor(i / 3) * 595, w = 485, h = 575;
+      var a = page("MYSTERY STATE CARDS", "Cut out the cards. Read the clues, guess the state or territory, then check the answer page!", lg), x = a[1];
+      for (var i = 0; i < 9; i++){ var k = p * 9 + i, c = list[k]; if (!c) break; var x0 = 95 + (i % 3) * 505, y0 = 360 + Math.floor(i / 3) * 595, w = 485, h = 575;
         keyRows.push((k + 1) + ". " + c.country);
         x.fillStyle = "#fffdf3"; rr(x, x0, y0, w, h, 20); x.fill(); cut(x, x0, y0, w, h, 20);
-        x.fillStyle = NAVY; rr(x, x0 + 15, y0 + 15, w - 30, 70, 12); x.fill(); put(x, "MYSTERY COUNTRY #" + (k + 1), x0 + w / 2, y0 + 64, w - 60, 38, HEAD, "#fff", "center");
+        x.fillStyle = NAVY; rr(x, x0 + 15, y0 + 15, w - 30, 70, 12); x.fill(); put(x, "MYSTERY PLACE #" + (k + 1), x0 + w / 2, y0 + 64, w - 60, 38, HEAD, "#fff", "center");
         x.textAlign = "left"; var yy = y0 + 125; x.fillStyle = INK;
-        var lines = ["Continent: " + (cont(c) || "?"), "Capital starts with: " + c.name.charAt(0), "People: " + (popTxt(c.pop) || "?"), "Government: " + g.type, (g.hs ? g.hs.replace(/ \(.*/, "") : "Leader") + " is the head of state"];
+        var lines = ["Region: " + cont(c), "Capital starts with: " + c.name.charAt(0), "People: " + (popTxt(c.pop) || "?"), "Bird: " + hide(c.st.bird, c), "Flower: " + hide(c.st.flower, c)];
         x.font = "bold 28px " + BODY; lines.forEach(function(t){ yy = para(x, t, x0 + 28, yy, w - 56, 34, 2) + 6; });
         var bf = buddyFact(c, true); if (bf){ x.fillStyle = "#e9eefc"; rr(x, x0 + 20, yy, w - 40, y0 + h - yy - 20, 12); x.fill(); paragraph(x, "Buddy: " + bf, x0 + 32, yy + 38, w - 64, 25, INK, 31, 5); } }
       cvs.push(a[0]);
@@ -290,7 +297,7 @@ function makeBingo(o){
     var lg = r[0], fl = r[1], fm = {}; pl.forEach(function(c, i){ fm[c.country] = fl[i]; });
     var cvs = [];
     for (var k = 0; k < n; k++){
-      var a = page("COUNTRY BINGO", scopeLabel(o.scope) + " · Card " + (k + 1) + " · Buddy reads a clue. Find the flag and mark it!", lg), x = a[1];
+      var a = page("STATE BINGO", scopeLabel(o.scope) + " · Card " + (k + 1) + " · Buddy reads a clue. Find the flag and mark it!", lg), x = a[1];
       var pick = shuffle(pl, seedOf("b|" + o.set + "|" + k)).slice(0, 24), cells = pick.slice(0, 12).concat([null], pick.slice(12));
       cells.forEach(function(c, i){ var cx = 100 + (i % 5) * 300, cy = 385 + Math.floor(i / 5) * 330, w = 290, h = 320;
         x.lineWidth = 4; x.strokeStyle = NAVY; x.fillStyle = (i === 12) ? "#fff3b8" : "#fff"; rr(x, cx, cy, w, h, 12); x.fill(); x.stroke();
@@ -316,7 +323,7 @@ function makeMatch(o){
     var lg = r[0], fl = r[1], A = [], B = [];
     pl.forEach(function(c, i){
       if (o.kind === "cap"){ A.push({t: c.country, s: c.countryPron}); B.push({t: c.name, s: c.pron, tag: "capital"}); }
-      else if (o.kind === "land"){ var pn = (c.places && c.places[0] && c.places[0].name) || c.name; A.push({t: c.country, s: c.countryPron}); B.push({t: pn, s: "in " + c.name, tag: "landmark"}); }
+      else if (o.kind === "land"){ var pn = (c.places && c.places[0] && c.places[0].name) || c.name; A.push({t: c.country, s: c.countryPron}); B.push({t: pn, s: "in " + c.city.short, tag: "landmark"}); }
       else { A.push({t: c.country, s: c.countryPron}); B.push({flag: fl[i]}); }
     });
     var cards = shuffle(A.concat(B), seedOf("m|" + o.set)), cvs = [];
@@ -332,14 +339,16 @@ function makeMatch(o){
   });
 }
 
-/* ---------- 10. Government sort ---------- */
+/* ---------- 10. Region sort ---------- */
+/* reg: the region a state is sorted into */
+function reg(c){ var r = US.regions.filter(function(q){ return q.name === c.st.region; })[0]; return {tkey: r.name, type: r.name, def: r.about}; }
 function makeSort(o){
-  var pl = pool(o.scope, 24, +o.set).filter(function(c){ return gv(c).tkey; }); if (!pl.length) return Promise.resolve([]);
-  var types = [], seen = {}; pl.forEach(function(c){ var g = gv(c); if (!seen[g.tkey]){ seen[g.tkey] = 1; types.push(g); } });
+  var pl = pool(o.scope, 24, +o.set); if (!pl.length) return Promise.resolve([]);
+  var types = [], seen = {}; pl.forEach(function(c){ var g = reg(c); if (!seen[g.tkey]){ seen[g.tkey] = 1; types.push(g); } });
   return Promise.all([logo(), allFlags(pl)]).then(function(r){
     var lg = r[0], fl = r[1], cvs = [];
     for (var p = 0; p * 6 < types.length; p++){
-      var a = page("SORT HEADERS", "Lay these on the table. Sort the country cards under the right government type!", lg), x = a[1];
+      var a = page("SORT HEADERS", "Lay these on the table. Sort the state cards under the right region!", lg), x = a[1];
       types.slice(p * 6, p * 6 + 6).forEach(function(g, i){ var x0 = 100 + (i % 2) * 770, y0 = 370 + Math.floor(i / 2) * 570, w = 730, h = 550;
         x.fillStyle = "#fffdf3"; rr(x, x0, y0, w, h, 24); x.fill(); cut(x, x0, y0, w, h, 24);
         x.fillStyle = NAVY; rr(x, x0 + 20, y0 + 20, w - 40, 120, 14); x.fill(); put(x, g.type, x0 + w / 2, y0 + 100, w - 80, 56, HEAD, "#fff", "center");
@@ -347,16 +356,16 @@ function makeSort(o){
       cvs.push(a[0]);
     }
     for (var q = 0; q * 12 < pl.length; q++){
-      var b = page("COUNTRY CARDS", "Cut out. Which type of government does each country have?", lg), y = b[1];
-      pl.slice(q * 12, q * 12 + 12).forEach(function(c, i){ var k = q * 12 + i, g = gv(c), x0 = 100 + (i % 3) * 505, y0 = 365 + Math.floor(i / 3) * 430, w = 485, h = 410;
+      var b = page("STATE CARDS", "Cut out. Which region is each state or territory in?", lg), y = b[1];
+      pl.slice(q * 12, q * 12 + 12).forEach(function(c, i){ var k = q * 12 + i, x0 = 100 + (i % 3) * 505, y0 = 365 + Math.floor(i / 3) * 430, w = 485, h = 410;
         y.fillStyle = "#fff"; rr(y, x0, y0, w, h, 20); y.fill(); cut(y, x0, y0, w, h, 20);
         drawFlag(y, fl[k], x0 + w / 2, y0 + 105, 260, 150); put(y, c.country, x0 + w / 2, y0 + 235, w - 40, 46, HEAD, NAVY, "center");
-        y.font = "26px " + BODY; y.fillStyle = INK; y.textAlign = "center"; y.fillText((g.hs ? g.hs.replace(/ \(.*/, "") : "") + (g.hsName ? ": " + g.hsName : ""), x0 + w / 2, y0 + 290, w - 30); y.fillText(g.leg ? g.leg.replace(/ \(.*/, "") : "", x0 + w / 2, y0 + 335, w - 30); });
+        y.font = "26px " + BODY; y.fillStyle = INK; y.textAlign = "center"; y.fillText((c.st.type === "DC" ? "The nation's capital" : "Capital: " + c.name), x0 + w / 2, y0 + 290, w - 30); y.fillText(c.st.nick.split(" / ")[0], x0 + w / 2, y0 + 335, w - 30); });
       cvs.push(b[0]);
     }
     var c2 = page("ANSWER KEY", "Check your sort!", lg), z = c2[1], yy = 400;
     types.forEach(function(g){ z.font = "bold 42px " + BODY; z.fillStyle = NAVY; z.textAlign = "left"; z.fillText(g.type, 120, yy); yy += 52; z.font = "34px " + BODY; z.fillStyle = INK;
-      yy = para(z, pl.filter(function(c){ return gv(c).tkey === g.tkey; }).map(function(c){ return c.country; }).join(", "), 150, yy, 1400, 44, 6) + 26; });
+      yy = para(z, pl.filter(function(c){ return c.st.region === g.tkey; }).map(function(c){ return c.country; }).join(", "), 150, yy, 1400, 44, 6) + 26; });
     cvs.push(c2[0]);
     return toUrls(cvs);
   });
@@ -374,19 +383,19 @@ function coldCase(no){
     for (var i = 0; i < order.length && rest.length; i++){ var a = order[i][0]; clues.push(order[i]); rest = rest.filter(function(q){ return q[a] === thief[a]; }); if (!rest.length) break; }
     tries++;
   } while (clues.length > 4 && tries < 40);
-  var route = shuffle(all.filter(function(c){ return gv(c).tkey; }), seed + 3).slice(0, 5);
+  var route = shuffle(all, seed + 3).slice(0, 5);
   var tr = null; if (typeof TREASURES !== "undefined"){ var ts = TREASURES.filter(function(t){ return t.country === route[0].country; }); tr = ts[0] || null; }
   return {thief: thief, line: line, clues: clues, route: route, treasure: tr, seed: seed};
 }
 function makeCold(o){
   var cs = coldCase(+o.no), route = cs.route; if (!route[0]) return Promise.resolve([]);
   return Promise.all([logo(), allFlags(route), Promise.all(cs.line.map(function(s){ var im = (typeof SUS_IMG !== "undefined" && SUS_IMG[s.slug]) || null; return H.img(im && (im.h || im.i)); })), H.img(cs.treasure && cs.treasure.icon && (typeof TREASURE_ICONS !== "undefined") ? TREASURE_ICONS[cs.treasure.icon] : null)]).then(function(r){
-    var lg = r[0], fl = r[1], ims = r[2], ti = r[3], cvs = [], tn = cs.treasure ? cs.treasure.name.replace(/^the /i, "The ") : "A priceless treasure";
+    var lg = r[0], fl = r[1], ims = r[2], ti = r[3], cvs = [], tn = cs.treasure ? cap(cs.treasure.name) : "A priceless treasure";
     var a = page("COLD CASE #" + o.no, "Solve it on paper. No screen needed!", lg), x = a[1];
     x.textAlign = "left"; x.font = "bold 50px " + BODY; x.fillStyle = RED; x.fillText("THE CASE", 130, 440);
-    var y = paragraph(x, tn + (cs.treasure ? " (" + cs.treasure.kept + ")" : "") + " has been stolen from " + route[0].name + ", " + route[0].country + "!", 130, 510, 1150, 46, INK, 60);
+    var y = paragraph(x, tn + (cs.treasure ? " (" + cs.treasure.kept + ")" : "") + (cs.treasure && cs.treasure.plural ? " have" : " has") + " been stolen from " + (cs.treasure ? cityLine(CITIES.filter(function(c){ return c.name === cs.treasure.city; })[0]) : route[0].country) + "!", 130, 510, 1150, 46, INK, 60);
     if (ti) x.drawImage(ti, 1330, 400, 220, 220);
-    y = paragraph(x, "The thief ran from country to country. At every stop, Buddy found a clue about the NEXT country. Circle the right answer for each clue. The last country is where the thief is hiding!", 130, Math.max(y, 640) + 20, 1440, 40, INK, 54);
+    y = paragraph(x, "The thief ran from state to state. At every stop, Buddy found a clue about the NEXT place. Circle the right answer for each clue. The last place is where the thief is hiding!", 130, Math.max(y, 640) + 20, 1440, 40, INK, 54);
     x.fillStyle = "#f2f5ff"; rr(x, 110, y + 10, 1480, 360, 18); x.fill(); x.font = "bold 46px " + BODY; x.fillStyle = NAVY; x.fillText("WITNESS REPORT: the thief...", 140, y + 75);
     x.font = "44px " + BODY; x.fillStyle = INK; cs.clues.forEach(function(c, i){ x.fillText("• " + c[1] + " " + cs.thief[c[0]] + ".", 160, y + 145 + i * 62); });
     y += 400; x.font = "bold 50px " + BODY; x.fillStyle = RED; x.fillText("THE SUSPECTS", 130, y + 50);
@@ -394,7 +403,7 @@ function makeCold(o){
       if (ims[i]){ var ph = 230, pw = ph * ims[i].width / ims[i].height; x.imageSmoothingEnabled = false; x.drawImage(ims[i], cx + (470 - pw) / 2, cy + 12, pw, ph); x.imageSmoothingEnabled = true; }
       put(x, s.name, cx + 235, cy + 285, 440, 38, HEAD, NAVY, "center"); x.font = "24px " + BODY; x.fillStyle = INK; x.textAlign = "center"; x.fillText(s.hat + ", " + s.scarf, cx + 235, cy + 322, 440); x.fillText(s.item + " · " + s.hobby + " · " + s.vehicle, cx + 235, cy + 352, 440); });
     cvs.push(a[0]);
-    var b = page("TRAIL CLUES", "Cold Case #" + o.no + " · Circle the country each clue points to.", lg), z = b[1], yy = 390;
+    var b = page("TRAIL CLUES", "Cold Case #" + o.no + " · Circle the place each clue points to.", lg), z = b[1], yy = 390;
     for (var k = 1; k < route.length; k++){
       var rc = route[k], opts = shuffle([rc].concat(shuffle(cities().filter(function(c){ return c !== rc; }), cs.seed + k * 13).slice(0, 3)), cs.seed + k * 31);
       z.fillStyle = "#fffdf3"; rr(z, 100, yy, 1500, 400, 18); z.fill(); z.lineWidth = 4; z.strokeStyle = NAVY; z.stroke();
@@ -435,7 +444,7 @@ function makeParty(){
     var c = page("DETECTIVE ID BADGES", "Cut out, write a name, and pin or tape one on every guest.", lg), z = c[1];
     for (var i = 0; i < 8; i++){ var x0 = 110 + (i % 2) * 760, y0 = 380 + Math.floor(i / 2) * 440, w = 720, h = 410; z.fillStyle = "#fff"; rr(z, x0, y0, w, h, 24); z.fill(); cut(z, x0, y0, w, h, 24);
       z.fillStyle = NAVY; rr(z, x0 + 14, y0 + 14, w - 28, 90, 14); z.fill(); put(z, "JUNIOR DETECTIVE", x0 + w / 2, y0 + 82, w - 80, 56, HEAD, "#fff", "center"); if (lg) z.drawImage(lg, x0 + 24, y0 + 130, 190, 190);
-      z.font = "30px " + BODY; z.fillStyle = INK; z.textAlign = "left"; z.fillText("Name:", x0 + 240, y0 + 200); z.fillStyle = NAVY; z.fillRect(x0 + 240, y0 + 280, w - 280, 4); z.font = "italic 26px " + BODY; z.fillStyle = "#6a6350"; z.fillText("Global Gumshoes Agency", x0 + 240, y0 + 340); }
+      z.font = "30px " + BODY; z.fillStyle = INK; z.textAlign = "left"; z.fillText("Name:", x0 + 240, y0 + 200); z.fillStyle = NAVY; z.fillRect(x0 + 240, y0 + 280, w - 280, 4); z.font = "italic 26px " + BODY; z.fillStyle = "#6a6350"; z.fillText("US Gumshoes Agency", x0 + 240, y0 + 340); }
     cvs.push(c[0]);
     var d = mk(), q = d.getContext("2d"); H.paper(q); H.frame(q, NAVY, GOLD);
     H.ctr(q, "OFFICIAL GUMSHOE GRADUATE", 460, 1400, 140, HEAD, NAVY); H.ctr(q, "This certifies that", 650, 1300, 56, BODY, INK, "italic");
@@ -458,19 +467,18 @@ function makeTrip(o){
     for (var i = 0; i < 26; i++){ var cx = 130 + (i % 2) * 760, cy = 430 + Math.floor(i / 2) * 120; y.font = "bold 56px " + HEAD; y.fillStyle = RED; y.textAlign = "left"; y.fillText(String.fromCharCode(65 + i), cx, cy); y.fillStyle = NAVY; y.fillRect(cx + 70, cy + 6, 620, 3); }
     cvs.push(b[0]);
     pl.forEach(function(c, d){
-      var g = gv(c), s = page("COUNTRY OF THE DAY #" + (d + 1), scopeLabel(o.scope) + " · Read, learn, then take the quiz!", lg), z = s[1];
+      var s = page("STATE OF THE DAY #" + (d + 1), scopeLabel(o.scope) + " · Read, learn, then take the quiz!", lg), z = s[1];
       drawFlag(z, fl[d], 450, 560, 560, 340); put(z, c.country, 1130, 480, 520, 84, HEAD, NAVY, "center"); z.font = "italic 38px " + BODY; z.fillStyle = "#6a6350"; z.textAlign = "center"; z.fillText("(" + (c.countryPron || "") + ")", 1130, 540);
       z.font = "bold 36px " + BODY; z.fillStyle = INK; z.fillText("Capital: " + c.name, 1130, 610); z.fillText(popTxt(c.pop), 1130, 660);
       z.textAlign = "left"; var yy = 800; z.font = "bold 42px " + BODY; z.fillStyle = RED; z.fillText("DID YOU KNOW?", 130, yy); yy += 60;
       facts(c, false).slice(0, 4).forEach(function(f){ yy = paragraph(z, "• " + f, 130, yy, 1440, 36, INK, 46, 3) + 10; });
       var bf = buddyFact(c, false); if (bf){ z.fillStyle = "#e9eefc"; rr(z, 110, yy + 10, 1480, 170, 16); z.fill(); paragraph(z, "Buddy says: " + bf, 140, yy + 70, 1420, 34, INK, 44, 3); yy += 210; }
-      var others = shuffle(cities().filter(function(q){ return q !== c; }), seedOf("t|" + c.country)), caps = shuffle([c].concat(others.slice(0, 2)), seedOf("tc|" + c.country)), tys = [], tk = {}; tys.push(g.type); tk[g.type] = 1;
-      shuffle(Object.keys((window.GG_GOVT || {}).types || {}), seedOf("tt|" + c.country)).forEach(function(k){ var n = GG_GOVT.types[k].n; if (tys.length < 3 && !tk[n]){ tys.push(n); tk[n] = 1; } }); tys = shuffle(tys, seedOf("ty|" + c.country));
+      var others = shuffle(cities().filter(function(q){ return q !== c; }), seedOf("t|" + c.country)), caps = shuffle([c].concat(others.slice(0, 2)), seedOf("tc|" + c.country)), regs = shuffle([cont(c)].concat(shuffle(CONTS.filter(function(q){ return q !== cont(c); }), seedOf("tt|" + c.country)).slice(0, 2)), seedOf("ty|" + c.country));
       z.font = "bold 42px " + BODY; z.fillStyle = RED; z.fillText("QUIZ", 130, yy + 40); yy += 100;
       z.font = "38px " + BODY; z.fillStyle = INK; z.fillText("1) What is the capital?   " + caps.map(function(q, i){ return String.fromCharCode(65 + i) + ") " + q.name; }).join("    "), 130, yy, 1440); yy += 80;
-      z.fillText("2) What kind of government?   " + tys.map(function(q, i){ return String.fromCharCode(65 + i) + ") " + q; }).join("   "), 130, yy, 1440); yy += 80;
-      z.fillText("3) Draw this country's flag on the back!", 130, yy);
-      key.push((d + 1) + ". " + c.country + ": 1) " + String.fromCharCode(65 + caps.indexOf(c)) + " (" + c.name + ")  2) " + String.fromCharCode(65 + tys.indexOf(g.type)) + " (" + g.type + ")");
+      z.fillText("2) Which region is it in?   " + regs.map(function(q, i){ return String.fromCharCode(65 + i) + ") " + q; }).join("   "), 130, yy, 1440); yy += 80;
+      z.fillText("3) Draw this flag on the back!", 130, yy);
+      key.push((d + 1) + ". " + c.country + ": 1) " + String.fromCharCode(65 + caps.indexOf(c)) + " (" + c.name + ")  2) " + String.fromCharCode(65 + regs.indexOf(cont(c))) + " (" + cont(c) + ")");
       cvs.push(s[0]);
     });
     var k2 = page("ROAD TRIP ANSWERS", "No peeking until the quiz is done!", lg), w = k2[1]; w.font = "34px " + BODY; w.fillStyle = INK; w.textAlign = "left"; key.forEach(function(t, i){ w.fillText(t, 130, 430 + i * 70, 1440); }); cvs.push(k2[0]);
@@ -483,22 +491,22 @@ function makeTrip(o){
 var who = [["all", "All 40 suspects"]].concat(suspects().map(function(s){ return [s.slug, s.name]; }));
 var P = T.addPrintable;
 P({key: "rankcert", cat: "rewards", icon: "📜", title: "Rank certificates", desc: "A fancy certificate for any rank, signed by Chief Pennywhistle. Print the next one to hand out when you get promoted!", opts: [{id: "rank", label: "Which rank?", def: "mine", choices: [["mine", "My rank now"], ["all", "All 5 ranks"], ["0", "Rookie"], ["1", "Detective"], ["2", "Senior Detective"], ["3", "Chief"], ["4", "Master Gumshoe"]]}], make: makeCerts, file: "gumshoe-rank-certificates"});
-P({key: "badges", cat: "rewards", icon: "🏅", title: "Badge stickers", desc: "Round badges for every rank, point badge and continent level. Print on sticker paper, or cut out and tape.", make: makeBadges, file: "gumshoe-badge-stickers"});
-P({key: "visas", cat: "rewards", icon: "🛂", title: "Passport visa pages", desc: "Four countries to a page with the flag, capital, government, leader, Buddy's fact and a spot for a stamp. Cut and staple into a passport book.", opts: [{id: "scope", label: "Which countries?", def: "visited", choices: SCOPE}], make: makeVisas, file: "gumshoe-visa-pages"});
+P({key: "badges", cat: "rewards", icon: "🏅", title: "Badge stickers", desc: "Round badges for every rank, point badge and region level. Print on sticker paper, or cut out and tape.", make: makeBadges, file: "gumshoe-badge-stickers"});
+P({key: "visas", cat: "rewards", icon: "🛂", title: "Passport visa pages", desc: "Four places to a page with the flag, capital, nickname, leader, Buddy's fact and a spot for a stamp. Cut and staple into a passport book.", opts: [{id: "scope", label: "Which places?", def: "visited", choices: SCOPE}], make: makeVisas, file: "gumshoe-visa-pages"});
 P({key: "wall", cat: "rewards", icon: "🖼️", title: "Wall of Fame poster", desc: "Your name, rank, points, passport stamps, badges and the treasures you brought home, on one poster for the wall.", make: makeWall, file: "gumshoe-wall-of-fame"});
 P({key: "wanted", cat: "rewards", icon: "🕵️", title: "Wanted posters", desc: "Old-west style posters with the real suspect art. One per page, or four small ones to a page.", opts: [{id: "who", label: "Which suspect?", choices: who}, {id: "layout", label: "Size", choices: [["1", "One per page"], ["4", "Four per page"]]}], make: makeWanted, file: "gumshoe-wanted-posters"});
-P({key: "coloring", cat: "games", icon: "🎨", title: "Flag coloring pages", desc: "Outlines of real flags to color in, six to a page, with the country name.", opts: [{id: "scope", label: "Which flags?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeColoring, file: "gumshoe-flag-coloring"});
-P({key: "mystery", cat: "games", icon: "❓", title: "Mystery country cards", desc: "18 cards with clues but no name. Guess the country! Answer page included.", opts: [{id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeMystery, file: "gumshoe-mystery-cards"});
-P({key: "bingo", cat: "games", icon: "🎱", title: "Country bingo", desc: "Flag bingo cards plus a caller sheet with clues for Buddy (or a grown-up) to read.", opts: [{id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "cards", label: "How many cards?", def: "4", choices: [["2", "2 cards"], ["4", "4 cards"], ["6", "6 cards"]]}, {id: "set", label: "Mix", choices: SETS}], make: makeBingo, file: "gumshoe-country-bingo"});
-P({key: "match", cat: "games", icon: "🃏", title: "Match-up cards", desc: "A 24-card memory game. Find the pairs!", opts: [{id: "kind", label: "What matches?", choices: [["flag", "Flag and country"], ["cap", "Country and capital"], ["land", "Country and landmark"]]}, {id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeMatch, file: "gumshoe-match-cards"});
-P({key: "sort", cat: "games", icon: "🏛️", title: "Government sort", desc: "Sort country cards under the right type of government. Uses the Govt Card info. Answer key included.", opts: [{id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeSort, file: "gumshoe-government-sort"});
+P({key: "coloring", cat: "games", icon: "🎨", title: "Flag coloring pages", desc: "Outlines of real flags to color in, six to a page, with the name.", opts: [{id: "scope", label: "Which flags?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeColoring, file: "gumshoe-flag-coloring"});
+P({key: "mystery", cat: "games", icon: "❓", title: "Mystery state cards", desc: "18 cards with clues but no name. Guess the state! Answer page included.", opts: [{id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeMystery, file: "gumshoe-mystery-cards"});
+P({key: "bingo", cat: "games", icon: "🎱", title: "State bingo", desc: "Flag bingo cards plus a caller sheet with clues for Buddy (or a grown-up) to read.", opts: [{id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "cards", label: "How many cards?", def: "4", choices: [["2", "2 cards"], ["4", "4 cards"], ["6", "6 cards"]]}, {id: "set", label: "Mix", choices: SETS}], make: makeBingo, file: "gumshoe-country-bingo"});
+P({key: "match", cat: "games", icon: "🃏", title: "Match-up cards", desc: "A 24-card memory game. Find the pairs!", opts: [{id: "kind", label: "What matches?", choices: [["flag", "Flag and state"], ["cap", "State and capital"], ["land", "State and landmark"]]}, {id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeMatch, file: "gumshoe-match-cards"});
+P({key: "sort", cat: "games", icon: "🏛️", title: "Region sort", desc: "Sort state cards under the right region of the country. Answer key included.", opts: [{id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeSort, file: "gumshoe-region-sort"});
 P({key: "cold", cat: "events", icon: "🗂️", title: "Cold case files", desc: "A whole case on paper: briefing, suspects, trail clues and an upside-down answer. Each number is a different case.", opts: [{id: "no", label: "Case number", choices: [["1", "Cold Case 1"], ["2", "Cold Case 2"], ["3", "Cold Case 3"], ["4", "Cold Case 4"], ["5", "Cold Case 5"], ["6", "Cold Case 6"]]}], make: makeCold, file: "gumshoe-cold-case"});
 P({key: "party", cat: "events", icon: "🎉", title: "Detective party kit", desc: "Invitation, a \"Who stole the cake?\" mystery, ID badges for guests, a graduation certificate and badge stickers.", make: makeParty, file: "gumshoe-party-kit"});
-P({key: "trip", cat: "events", icon: "🚗", title: "Road trip pack", desc: "I-Spy, an alphabet game, and a Country of the Day page with facts and a quiz for each day of the trip.", opts: [{id: "days", label: "How many days?", def: "5", choices: [["3", "3 days"], ["5", "5 days"], ["7", "7 days"], ["10", "10 days"]]}, {id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeTrip, file: "gumshoe-road-trip"});
+P({key: "trip", cat: "events", icon: "🚗", title: "Road trip pack", desc: "I-Spy, an alphabet game, and a State of the Day page with facts and a quiz for each day of the trip.", opts: [{id: "days", label: "How many days?", def: "5", choices: [["3", "3 days"], ["5", "5 days"], ["7", "7 days"], ["10", "10 days"]]}, {id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeTrip, file: "gumshoe-road-trip"});
 
 /* ---------- 14. Flight Simulator pack (v1.229) ---------- */
 function makeFlight(o){
-  var pl = pool(o.scope, 12, +o.set).filter(function(c){ return window.ggSimAirport && ggSimAirport(c.name); });
+  var pl = pool(o.scope, 12, +o.set).map(function(c){ return c.city; }).filter(function(c){ return window.ggSimAirport && ggSimAirport(c.name); });
   if (!pl.length) return Promise.resolve([]);
   return Promise.all([logo(), allFlags(pl)]).then(function(r){
     var lg = r[0], fl = r[1], cvs = [], i, k;
@@ -530,6 +538,6 @@ function makeFlight(o){
     return toUrls(cvs);
   });
 }
-P({key: "flight", cat: "tools", icon: "✈️", title: "Flight Simulator pack", desc: "A pilot's flight log plus cut-out pre-flight cards with each city's nearest airport code, ready to type into Microsoft Flight Simulator.", opts: [{id: "scope", label: "Which countries?", def: "world", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeFlight, file: "gumshoe-flight-sim-pack"});
+P({key: "flight", cat: "tools", icon: "✈️", title: "Flight Simulator pack", desc: "A pilot's flight log plus cut-out pre-flight cards with each city's nearest airport code, ready to type into Microsoft Flight Simulator.", opts: [{id: "scope", label: "Which places?", def: "all", choices: SCOPE}, {id: "set", label: "Mix", choices: SETS}], make: makeFlight, file: "gumshoe-flight-sim-pack"});
 window.ggPrint21 = {pool: pool, coldCase: coldCase, makers: {certs: makeCerts, badges: makeBadges, visas: makeVisas, wall: makeWall, wanted: makeWanted, coloring: makeColoring, mystery: makeMystery, bingo: makeBingo, match: makeMatch, sort: makeSort, cold: makeCold, party: makeParty, trip: makeTrip, flight: makeFlight}};
 })();

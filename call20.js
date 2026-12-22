@@ -59,7 +59,7 @@
   /* SILLY: joke calls from HQ (picked at random) */
   var SILLY=[
     "Detective, quick question: has anyone seen my whistle? ...Oh. It's around my neck. Carry on!",
-    "I just spilled coffee on the world map. Don't worry, Europe is fine. Mostly.",
+    "I just spilled coffee on the US map. Don't worry, Texas is fine. Rhode Island might need a tiny towel.",
     "Buddy is in my office and just ate my spare hat. He looks very proud. Good luck out there!",
     "Calling to say hi! Also, the pigeons at headquarters have formed a union. Please send snacks.",
     "Fun fact from HQ: a group of detectives is called a 'clue-ster'. I made that up. Don't tell anyone.",
@@ -81,14 +81,14 @@
     try{ var n=localStorage.getItem("gg-rankcall"); if(n&&FOLLOW[n]){ localStorage.removeItem("gg-rankcall"); setTimeout(function(){ ggChiefCall(FOLLOW[n]); },1800); } }catch(e){}
     return r;
   };
-  /* HOOK doVisit: after the 2nd visit in a city that is not on the thief's trail, the Chief calls to say the player seems lost and names the right country */
+  /* HOOK doVisit: after the 2nd visit in a city that is not on the thief's trail, the Chief calls to say the player seems lost and names the right state */
   var _dv2=doVisit;
   doVisit=function(){
     var r=_dv2.apply(this,arguments);
     try{
       if(S&&!S.over&&S.step<S.route.length-1&&S.city!==S.route[S.step]){
         S._off=(S._off||0)+1;
-        if(S._off>=2&&flag("lost")) setTimeout(function(){ ggChiefCall("Detective, you seem a little lost! Nobody here has seen the thief. Check your notes: the last destination clue should point to the right country. Remember, the trail might have led to somewhere in "+esc(CITIES[S.route[S.step]].country)+"."); },1500);
+        if(S._off>=2&&flag("lost")) setTimeout(function(){ ggChiefCall("Detective, you seem a little lost! Nobody here has seen the thief. Check your notes: the last destination clue should point to the right state. Remember, the trail might have led to somewhere in "+esc(CITIES[S.route[S.step]].the+CITIES[S.route[S.step]].country)+"."); },1500);
       }
     }catch(e){}
     return r;
