@@ -112,16 +112,17 @@ function buddyOnce(id, text, mood, screens){
 }
 /* runTips: show any first-time tip that applies to the current screen */
 function runTips(){
-  const t = tipQ[0];
+  // US v1.001: take the first tip that fits this screen, so a tip for another screen cannot hold up the line
+  const at = Math.max(0, tipQ.findIndex(x => S && x.screens.includes(S.screen))), t = tipQ[at], drop = () => tipQ.splice(at, 1);
   if (!t || !S || S.over){ if (!t || (S && S.over)){ tipQ.length = 0; clearInterval(tipT); tipT = null; } return; }
-  if (seenTip(t.id) || tipsOff()){ tipQ.shift(); return; }
-  if (++t.tries > 300){ tipQ.shift(); return; }
+  if (seenTip(t.id) || tipsOff()){ drop(); return; }
+  if (++t.tries > 300){ drop(); return; }
   if (!t.screens.includes(S.screen) || $(OVERLAYS)){ t.calm = 0; return; }
   if (++t.calm < 2) return;
   const g = window.ggTipGate ? window.ggTipGate(t.id, t.text) : null;
   if (g === "wait"){ t.tries--; t.calm = 0; return; }
-  if (g === "dot"){ tipQ.shift(); markTip(t.id); return; }
-  tipQ.shift(); markTip(t.id);
+  if (g === "dot"){ drop(); markTip(t.id); return; }
+  drop(); markTip(t.id);
   if (window.ggBuddy) window.ggBuddy(t.text, t.mood, {mute: true});
 }
 let lastCity = null;
