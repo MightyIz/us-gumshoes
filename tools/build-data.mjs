@@ -92,8 +92,18 @@ const airports = cities.map(c => {
   const miles = c.airport.match(/about (\d+) miles/), extra = (c.airport.match(/\(([^)]*)\)/) || [])[1] || '';
   return {c: c.name, i: c.icao, a: c.iata, n: c.airport.replace(/\s*\([^)]*\)/g, ''), ...(miles ? {mi: +miles[1]} : {}), ...(/no airline|limited|ferry|no airport/.test(extra) ? {x: extra[0].toUpperCase() + extra.slice(1).replace(/;? ?about \d+ miles away/, '') + '.'} : {})};
 });
+// ---- bonus stops: places outside the cities. Rows that repeat a city location or sit inside a game city have a note, and are left out ----
+const artOf = {}, STOPS = {};
+Object.entries(A.STOP_ART).forEach(([art, names]) => names.forEach(n => { artOf[n] = art; }));
+rows('State Destinations').forEach(r => {
+  if (/^(same place|inside a game city)/i.test(S(r[8]))) return;
+  if (!byState[r[0]]) throw new Error('State Destinations: unknown place ' + r[0]);
+  const name = S(r[2]), near = S(r[4]);
+  if (!artOf[name]) warn.push(`${name}: no drawing in STOP_ART, used the mountains`);
+  (STOPS[r[0]] = STOPS[r[0]] || []).push({name, near: name.includes(near) ? '' : near, desc: S(r[5]), art: artOf[name] || 'mountains'});
+});
 const US = {
-  cities: CITIES, treasures: TREASURES, factDetails: detail, tours: TOURS, tourInfo: TOUR_INFO, govt: GOVT, airports,
+  cities: CITIES, treasures: TREASURES, factDetails: detail, tours: TOURS, tourInfo: TOUR_INFO, govt: GOVT, airports, stops: STOPS,
   coords: Object.fromEntries(cities.map(c => [c.name, [c.lat, c.lon > 0 ? c.lon - 360 : c.lon]])),
   states: Object.fromEntries(states.map(s => [s.name, {code: s.code, type: s.type, region: s.region, capital: s.capital, largest: s.largest, nick: s.nickname, bird: s.bird, flower: s.flower, joined: s.joined, zone: s.zone, industry: s.industry, landmarks: s.landmarks}])),
   flagFacts: states.map(s => [s.code, s.name, s.flagFact]),
@@ -102,7 +112,7 @@ const US = {
 };
 ['country', 'nick', 'bird', 'flower', 'capital'].forEach(k => Object.entries(US.states).forEach(([n, s]) => { if (k !== 'country' && !s[k]) warn.push(`${n}: no ${k}`); }));
 writeJS('us-data.js', 'US Gumshoes game data: cities, treasures, facts, tours, states, leaders and airports.', `window.US = ${JSON.stringify(US)};`);
-console.log(`${CITIES.length} cities, ${states.length} states and territories, ${TREASURES.length} treasures, ${TOURS.length} tours`);
+console.log(`${CITIES.length} cities, ${states.length} states and territories, ${TREASURES.length} treasures, ${TOURS.length} tours, ${Object.values(STOPS).flat().length} bonus stops`);
 TOURS.forEach(t => console.log(`  ${t.id}: ${t.cities.length} cities`));
 if (warn.length) console.log('Worth a look:\n- ' + warn.join('\n- '));
 if (process.argv.includes('--names')) TREASURES.forEach(t => console.log(`${t.emoji}${t.kind} ${t.name} | from ${t.kept}${t.plural ? ' | plural' : ''}`));

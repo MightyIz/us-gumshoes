@@ -1,5 +1,5 @@
-US GUMSHOES - ARCHITECTURE ADDENDUM v1.065 (2026-12-21 19:33 MST, game v1.001)
-Replaces v1.064, which listed the world content that still had to be swapped. That swap is done.
+US GUMSHOES - ARCHITECTURE ADDENDUM v1.066 (2026-12-22 08:33 MST, game v1.002)
+Replaces v1.065. Adds the BONUS STOPS section.
 
 HOW THE TWO GAMES RELATE
 - US Gumshoes is a separate game. It started as a copy of Global Gumshoes v1.231 and does not load anything from it.
@@ -19,6 +19,13 @@ WHERE THE CONTENT IS
 - us-flags.js: flag pictures. flags20.js swaps them in, because most phones have no state flag emoji.
 - us-art.js (US_ART): state skylines and postcards.
 - themes20.js: case themes and motives. chief20.js: the Chief's opening lines.
+
+BONUS STOPS (stops20.js)
+- US.stops in us-data.js: state name -> list of {name, near, desc, art}. Built from the State Destinations tab. Rows whose note starts "Same place" or "Inside a game city" are left out.
+- STOP_ART in tools/authored.mjs says which picture each place uses. ART in stops20.js draws the pictures. A new place in the sheet needs a line in STOP_ART.
+- window.ggStops: card(cityIndex) makes the city screen card, go(n) takes the trip, count() gives the stops on this case.
+- S.stops holds this case's stops and career.stops holds every stop ever found, both as "State|Place". Renaming a place in the sheet makes it "not found" again.
+- A trip costs 1 hour and needs at least 2 hours left, so it can never end a case.
 
 RULES THAT KEEP CASES FAIR
 - A route never uses the same state twice, and the airport offers four different states. So a flag or capital clue has one answer. States that share the bird or flower are left out too, except on small tours where there are not enough other states.
